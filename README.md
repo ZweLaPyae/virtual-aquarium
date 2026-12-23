@@ -7,7 +7,8 @@ A calm virtual aquarium where everything is drawn with digits. The colour says w
 - Up to 8 fish that grow from baby to young to adult
 - Feed with the button, or click the water to drop one pellet
 - Fish get hungry after 1 day without food, sick after 3 and die after 7
-- Random decorations, and water that darkens at night (your own clock)
+- Full-screen tank; actions open in a pop-up from the Actions button
+- Random decorations, and a theme and water that darken at night (your own clock)
 
 The tank is not saved yet, so reloading starts a new one.
 

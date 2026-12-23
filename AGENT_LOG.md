@@ -28,6 +28,28 @@ What was given to the AI agent (Claude Code), how the output was checked and wha
 
 **Build and deployment:** not run on the agent's machine; GitHub Actions built, deployed and checked the site on the first push.
 
+## UI redesign
+
+**My direction:** dark theme at night, a full-screen tank, the title in the corner, the actions moved into a pop-up behind one button, and a new font. Interaction with the tank comes in a later phase.
+
+**Delegated:** layout, colours for day and night, pop-up and font choice (DM Mono and Quicksand, served from the site itself).
+
+**Agent's checks:** type check, 32 unit tests, and screenshots at desktop and phone size.
+
+## Making it feel alive
+
+**My feedback after trying it:** the water did not flow realistically, the fish all swam the same way, and their designs looked too alike.
+
+**Delegated:** depth-shaded water with light shafts and bubbles; rest, cruise and dart moods that differ by species; a separate shape for each species.
+
+## Finer grid
+
+**My direction:** keep everything the same size on screen, but double the rows and columns so shapes look rounder.
+
+**Delegated:** smoother fish drawn from curves, rounded leaves, rocks and bubbles, and redrawing only the cells that change.
+
+**Trade-off:** each digit is half as wide, so it is harder to read, especially on phones.
+
 ## My checks
 
 _To fill in: what I tried myself, what I found and what I changed._
