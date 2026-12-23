@@ -1,19 +1,34 @@
-import { fit, paint } from "./render/canvas";
-import { decorate, drawFish, drawPellets, spriteSize, water } from "./render/compose";
+import "@fontsource/dm-mono/500.css";
+import "@fontsource/quicksand/500.css";
+import "@fontsource/quicksand/700.css";
+import { FONT, fit, forget, paint } from "./render/canvas";
+import { type Grid, decorate, drawBubbles, drawFish, drawPellets, spriteSize, water } from "./render/compose";
 import { DAY, type Fish, MAX_FISH, SPECIES, type Species, addFish, feed, health, removeDead, stage } from "./sim/fish";
-import { type Body, COLS, NARROW, NARROW_BELOW_PX, type Pellet, ROWS, WIDE, newBody, setTankSize, sinkPellets, swim } from "./sim/motion";
+import { type Body, COLS, type Pellet, ROWS, newBody, setTankSize, tankFor, sinkPellets, swim } from "./sim/motion";
 import { darkness } from "./sim/night";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = $<HTMLCanvasElement>("tank");
 const ctx = canvas.getContext("2d")!;
-const narrow = window.matchMedia(`(max-width: ${NARROW_BELOW_PX - 1}px)`);
 function resize(): void {
-  setTankSize(narrow.matches ? NARROW : WIDE);
-  fit(canvas, ctx);
+  const { width, height } = canvas.getBoundingClientRect();
+  setTankSize(tankFor(width, height));
+  fit(canvas, width, height);
 }
-narrow.addEventListener("change", resize);
+window.addEventListener("resize", resize);
 resize();
+document.fonts.load(`500 16px ${FONT}`).then(forget);
+
+const dialog = $<HTMLDialogElement>("actions");
+$("open-actions").addEventListener("click", () => {
+  say("");
+  dialog.showModal();
+});
+$("close-actions").addEventListener("click", () => dialog.close());
+// A click on the dimmed backdrop lands on the dialog element itself.
+dialog.addEventListener("click", (event) => {
+  if (event.target === dialog) dialog.close();
+});
 
 // Simulated time can run faster than real time, for testing only (?debug in the address).
 let now = Date.now();
@@ -44,8 +59,9 @@ function drop(x: number, y = 0): void {
 
 $("feed").addEventListener("click", () => {
   const alive = fish.filter((f) => health(f, now) !== "dead").length;
-  for (let i = 0; i < alive; i++) drop(2 + rand() * (COLS - 4));
-  say(alive ? "Food is in the water." : "There is no one to feed.");
+  if (!alive) return say("There is no one to feed.");
+  for (let i = 0; i < alive; i++) drop(4 + rand() * (COLS - 8));
+  dialog.close(); // so the fish can be watched eating
 });
 
 canvas.addEventListener("click", (event) => {
@@ -97,6 +113,10 @@ function renderList(): void {
   );
 }
 
+// The water drifts slowly, so it is worked out a few times a second rather than every frame.
+let still: Grid = [];
+let stillAt = -1;
+
 let last = performance.now();
 function frame(time: number): void {
   const dt = Math.min(0.1, Math.max(0, (time - last) / 1000));
@@ -108,8 +128,13 @@ function frame(time: number): void {
   const clock = new Date(now);
   const dark = darkness(clock.getHours() + clock.getMinutes() / 60);
   const seconds = time / 1000;
-  const grid = water(dark, seconds);
+  if (seconds - stillAt > 0.15 || still.length !== ROWS || still[0]?.length !== COLS) {
+    still = water(dark, seconds);
+    stillAt = seconds;
+  }
+  const grid = still.map((row) => row.slice());
   decorate(grid, seed, seconds);
+  drawBubbles(grid, seed, seconds);
 
   fish = fish.map((f) => {
     const body = bodies.get(f.id) ?? newBody(rand);
@@ -122,8 +147,10 @@ function frame(time: number): void {
   });
 
   drawPellets(grid, pellets);
-  for (const f of fish) drawFish(grid, f, bodies.get(f.id)!, now, seconds);
+  for (const f of fish) drawFish(grid, f, bodies.get(f.id)!, now);
   paint(ctx, grid, dark);
+  const theme = dark >= 0.5 ? "dark" : "light";
+  if (document.documentElement.dataset.theme !== theme) document.documentElement.dataset.theme = theme;
   renderList();
   requestAnimationFrame(frame);
 }

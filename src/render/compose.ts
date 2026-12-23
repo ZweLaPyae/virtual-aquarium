@@ -1,5 +1,5 @@
 import { type Fish, SPECIES, health, stage } from "../sim/fish";
-import { type Body, COLS, type Pellet, ROWS, SAND, WIDE } from "../sim/motion";
+import { type Body, COLS, type Pellet, ROWS, SAND, BASE } from "../sim/motion";
 import { seeded } from "../sim/random";
 import { SPRITES } from "./sprites";
 
@@ -8,6 +8,8 @@ export interface Cell {
   d: number;
   hue: number;
   sat: number;
+  /** Water is painted much dimmer than everything else at night. */
+  water?: boolean;
 }
 
 export type Grid = Cell[][];
@@ -22,16 +24,75 @@ function put(grid: Grid, x: number, y: number, cell: Cell): void {
   if (row && x >= 0 && x < row.length) row[x] = cell;
 }
 
-/** Digits 0-2 by day, up to 3-5 at night. */
+const hash = (x: number, y: number) => {
+  const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
+  return n - Math.floor(n);
+};
+
+/** Smooth random values from 0 to 1, so the water has no repeating stripes. */
+function noise(x: number, y: number): number {
+  const x0 = Math.floor(x);
+  const y0 = Math.floor(y);
+  const ease = (t: number) => t * t * (3 - 2 * t);
+  const tx = ease(x - x0);
+  const ty = ease(y - y0);
+  const top = hash(x0, y0) * (1 - tx) + hash(x0 + 1, y0) * tx;
+  const bottom = hash(x0, y0 + 1) * (1 - tx) + hash(x0 + 1, y0 + 1) * tx;
+  return top * (1 - ty) + bottom * ty;
+}
+
+/**
+ * Still water that gets darker with depth, with slow shafts of light from the surface.
+ * Digits 0-2 by day, up to 3-5 at night.
+ */
 export function water(dark: number, seconds: number): Grid {
   const shift = Math.round(dark * 3);
-  return Array.from({ length: ROWS }, (_, y) =>
-    Array.from({ length: COLS }, (_, x) => {
-      const wave = Math.sin(x * 0.35 + seconds * 0.5 + y * 0.9) + Math.sin(y * 0.6 - seconds * 0.3 + x * 0.12);
-      const d = wave > 0.9 ? 1 : wave < -1.2 ? 2 : 0;
-      return { d: d + shift, hue: 192, sat: 32 };
-    }),
-  );
+  return Array.from({ length: ROWS }, (_, y) => {
+    const depth = y / ROWS;
+    return Array.from({ length: COLS }, (_, x) => {
+      const drift = noise(x * 0.035 + seconds * 0.04, y * 0.06 - seconds * 0.02) - 0.5;
+      let d = Math.max(0, Math.min(2, Math.floor(depth * 2.4 + drift * 1.1 + 0.35)));
+      // Shafts lean to one side, sway slowly and fade before the bottom.
+      const shaft = noise((x - y * 0.45) * 0.08 + Math.sin(seconds * 0.12), seconds * 0.07);
+      if (shaft - depth * 0.35 > 0.6) d = Math.max(0, d - 1);
+      // Ripples just under the surface.
+      if (y < 4 && noise(x * 0.15 - seconds * 0.6, y * 0.5 + seconds * 0.2) > 0.62) d = Math.min(2, d + 1);
+      return { d: d + shift, hue: 192, sat: 32, water: true };
+    });
+  });
+}
+
+/** Fills an ellipse, giving each cell the shade for how far from the centre it is. */
+function blob(grid: Grid, cx: number, cy: number, rx: number, ry: number, cell: (r: number) => Cell | null): void {
+  for (let y = Math.floor(cy - ry); y <= Math.ceil(cy + ry); y++) {
+    for (let x = Math.floor(cx - rx); x <= Math.ceil(cx + rx); x++) {
+      const r = Math.hypot((x - cx) / rx, (y - cy) / ry);
+      if (r > 1) continue;
+      const value = cell(r);
+      if (value) put(grid, x, y, value);
+    }
+  }
+}
+
+/** A few small streams of round bubbles rising from the sand. */
+export function drawBubbles(grid: Grid, seed: number, seconds: number): void {
+  const rand = seeded(seed + 1);
+  const floor = ROWS - SAND - 1;
+  const streams = Math.max(1, Math.round((3 * COLS) / BASE.cols));
+  for (let s = 0; s < streams; s++) {
+    const x = 4 + Math.floor(rand() * (COLS - 8));
+    const offset = rand() * 40;
+    for (let i = 0; i < 4; i++) {
+      const rise = (seconds * 5 + offset + i * 14) % (floor + 16);
+      if (rise > floor) continue;
+      const wobble = Math.sin(rise * 0.35 + i) * 2;
+      const radius = i % 2 ? 1.2 : 2.2;
+      // Hollow in the middle, so a bubble reads as a ring.
+      blob(grid, Math.round(x + wobble), Math.round(floor - rise), radius, radius, (r) =>
+        r > 0.45 ? { d: 1, hue: 190, sat: 55 } : null,
+      );
+    }
+  }
 }
 
 /** Sand, plants and rocks, fixed for a given seed. */
@@ -42,38 +103,45 @@ export function decorate(grid: Grid, seed: number, seconds: number): void {
   }
 
   const floor = ROWS - SAND - 1;
-  const plants = Math.round(((4 + Math.floor(rand() * 4)) * COLS) / WIDE.cols);
+  const plants = Math.round(((4 + Math.floor(rand() * 4)) * COLS) / BASE.cols);
   for (let i = 0; i < plants; i++) {
-    const x = 2 + Math.floor(rand() * (COLS - 4));
-    const height = 4 + Math.floor(rand() * 9);
+    const x = 4 + Math.floor(rand() * (COLS - 8));
+    const height = 8 + Math.floor(rand() * 18);
     const hue = 100 + Math.floor(rand() * 60);
+    const stem = (h: number) => x + Math.round(Math.sin(seconds * 0.8 + h * 0.25 + x) * 2.5 * (h / height));
     for (let h = 0; h < height; h++) {
-      const sway = Math.round(Math.sin(seconds * 0.8 + h * 0.5 + x) * (h / height));
-      put(grid, x + sway, floor - h, { d: clamp(8 - (h * 4) / height), hue, sat: 55 });
+      const d = clamp(8 - (h * 4) / height);
+      put(grid, stem(h), floor - h, { d, hue, sat: 55 });
+      put(grid, stem(h) + 1, floor - h, { d, hue, sat: 55 });
+    }
+    // Rounded leaves, one side then the other.
+    for (let h = 4; h <= height; h += 4) {
+      const side = (h / 4) % 2 ? -1 : 1;
+      blob(grid, stem(h) + (side > 0 ? 3 : -2), floor - h, 2.6, 1.4, () => ({ d: clamp(7 - (h * 3) / height), hue, sat: 55 }));
     }
   }
 
-  const rocks = Math.max(1, Math.round(((2 + Math.floor(rand() * 3)) * COLS) / WIDE.cols));
+  const rocks = Math.max(1, Math.round(((2 + Math.floor(rand() * 3)) * COLS) / BASE.cols));
   for (let i = 0; i < rocks; i++) {
-    const x = Math.floor(rand() * (COLS - 6));
-    const width = 3 + Math.floor(rand() * 4);
-    for (let dx = 0; dx < width; dx++) {
-      put(grid, x + dx, floor, { d: 5 + Math.floor(rand() * 3), hue: 230, sat: 8 });
-      if (dx > 0 && dx < width - 1) put(grid, x + dx, floor - 1, { d: 4 + Math.floor(rand() * 3), hue: 230, sat: 8 });
-    }
+    const rx = 4 + Math.floor(rand() * 5);
+    const ry = 3 + Math.floor(rand() * 3);
+    const x = rx + Math.floor(rand() * Math.max(1, COLS - rx * 2));
+    // The lower half is hidden in the sand, which leaves a dome.
+    blob(grid, x, floor + 1, rx, ry, (r) => ({ d: clamp(7 - r * 3), hue: 230, sat: 8 }));
   }
 }
 
 export function spriteSize(fish: Fish, now: number): { width: number; height: number } {
-  const rows = SPRITES[stage(fish, now)][0];
+  const rows = SPRITES[fish.species][stage(fish, now)][0];
   return { width: rows[0]?.length ?? 0, height: rows.length };
 }
 
-export function drawFish(grid: Grid, fish: Fish, body: Body, now: number, seconds: number): void {
+export function drawFish(grid: Grid, fish: Fish, body: Body, now: number): void {
   const state = health(fish, now);
   const dead = state === "dead";
-  const frame = dead ? 0 : Math.floor(seconds * (state === "sick" ? 1 : 3) + fish.id) % 2;
-  let rows = SPRITES[stage(fish, now)][frame as 0 | 1];
+  // The tail beats faster the faster the fish swims.
+  const frame = dead ? 0 : Math.floor(body.beat) % 2;
+  let rows = SPRITES[fish.species][stage(fish, now)][frame as 0 | 1];
   if (dead) rows = [...rows].reverse(); // belly up
   const { hue } = SPECIES[fish.species];
 
@@ -89,5 +157,5 @@ export function drawFish(grid: Grid, fish: Fish, body: Body, now: number, second
 }
 
 export function drawPellets(grid: Grid, pellets: Pellet[]): void {
-  for (const p of pellets) put(grid, Math.round(p.x), Math.round(p.y), { d: 8, hue: 25, sat: 70 });
+  for (const p of pellets) blob(grid, Math.round(p.x), Math.round(p.y), 1.2, 1.2, () => ({ d: 8, hue: 25, sat: 70 }));
 }

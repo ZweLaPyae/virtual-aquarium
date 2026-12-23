@@ -1,19 +1,31 @@
-import { type Fish, type Health, health } from "./fish";
+import { type Fish, type Health, type Species, health } from "./fish";
 
-/** Narrow screens get fewer, taller columns, so each digit stays readable. */
-export const WIDE = { cols: 64, rows: 32 } as const;
-export const NARROW = { cols: 32, rows: 36 } as const;
-export const NARROW_BELOW_PX = 600;
+/** The size decorations are scaled from. */
+export const BASE = { cols: 128, rows: 64 } as const;
+/** Room for the largest fish to turn around. */
+const MIN = { cols: 40, rows: 36 } as const;
 
-export let COLS: number = WIDE.cols;
-export let ROWS: number = WIDE.rows;
+export let COLS: number = BASE.cols;
+export let ROWS: number = BASE.rows;
+
+/**
+ * Fills a screen of this many pixels with digit cells. Small screens get smaller
+ * digits and fewer of them, so fish keep a sensible size.
+ */
+export function tankFor(width: number, height: number): { cols: number; rows: number } {
+  const cellW = width < 600 ? 5.5 : 7;
+  return {
+    cols: Math.max(MIN.cols, Math.round(width / cellW)),
+    rows: Math.max(MIN.rows, Math.round(height / (cellW * 1.3))),
+  };
+}
 
 export function setTankSize(size: { cols: number; rows: number }): void {
   COLS = size.cols;
   ROWS = size.rows;
 }
 /** Rows of sand at the bottom. */
-export const SAND = 2;
+export const SAND = 4;
 
 export interface Body {
   x: number;
@@ -22,6 +34,41 @@ export interface Body {
   vy: number;
   /** Seconds before this fish wants another pellet. */
   full: number;
+  mood: Mood;
+  /** Seconds left in this mood. */
+  timer: number;
+  /** Current speed as a share of cruising speed; eases towards the mood's pace. */
+  pace: number;
+  /** Counts tail beats. */
+  beat: number;
+}
+
+export type Mood = "rest" | "cruise" | "dart";
+
+const PACE: Record<Mood, number> = { rest: 0.08, cruise: 1, dart: 3 };
+const SECONDS: Record<Mood, [number, number]> = { rest: [1.5, 5], cruise: [2.5, 7], dart: [0.4, 1.2] };
+
+/** How often each species chooses to rest or dart; the rest of the time it cruises. */
+const TEMPER: Record<Species, { rest: number; dart: number }> = {
+  goldfish: { rest: 0.3, dart: 0.1 },
+  neon: { rest: 0.15, dart: 0.4 },
+  betta: { rest: 0.5, dart: 0.1 },
+  angel: { rest: 0.45, dart: 0.05 },
+  guppy: { rest: 0.2, dart: 0.3 },
+};
+
+function changeMood(body: Body, species: Species, sick: boolean, rand: () => number): void {
+  const { rest, dart } = TEMPER[species];
+  const roll = rand();
+  const resting = sick ? 0.75 : rest;
+  body.mood = roll < resting ? "rest" : !sick && roll < resting + dart ? "dart" : "cruise";
+  const [min, max] = SECONDS[body.mood];
+  body.timer = min + rand() * (max - min);
+  // A new direction often comes with a new mood.
+  if (body.mood !== "rest") {
+    body.vx = (rand() < 0.3 ? -1 : 1) * Math.sign(body.vx || 1);
+    body.vy = (rand() - 0.5) * (body.mood === "dart" ? 1.6 : 0.9);
+  }
 }
 
 export interface Pellet {
@@ -31,18 +78,23 @@ export interface Pellet {
   rest: number;
 }
 
-const SPEED: Record<Health, number> = { healthy: 4, hungry: 3, sick: 1.2, dead: 0 };
-const SINK = 2;
+/** Cells per second. */
+const SPEED: Record<Health, number> = { healthy: 8, hungry: 6, sick: 2.4, dead: 0 };
+const SINK = 4;
 /** Long enough that one fish cannot take the food of slower, sicker ones. */
 const FULL_SECONDS = 60;
 
 export function newBody(rand: () => number): Body {
   return {
-    x: 4 + rand() * (COLS - 14),
-    y: 2 + rand() * (ROWS - 12),
+    x: 8 + rand() * Math.max(0, COLS - 36),
+    y: 4 + rand() * Math.max(0, ROWS - 30),
     vx: rand() < 0.5 ? -1 : 1,
     vy: rand() - 0.5,
     full: 0,
+    mood: "cruise",
+    timer: rand() * 4,
+    pace: 1,
+    beat: rand() * 2,
   };
 }
 
@@ -75,7 +127,7 @@ export function swim(
   if (state === "dead") {
     // The tank may have shrunk, for example when a phone is rotated.
     body.x = Math.max(0, Math.min(body.x, COLS - width));
-    body.y = Math.max(0, Math.min(body.y - 1.5 * dt, ROWS - SAND - height));
+    body.y = Math.max(0, Math.min(body.y - 3 * dt, ROWS - SAND - height));
     return -1;
   }
 
@@ -105,12 +157,19 @@ export function swim(
     const len = Math.hypot(dx, dy) || 1;
     body.vx = dx / len || body.vx;
     body.vy = dy / len;
-  } else if (rand() < dt * 0.4) {
-    body.vy = rand() - 0.5;
-    if (rand() < 0.2) body.vx = -body.vx;
+  } else {
+    body.timer -= dt;
+    if (body.timer <= 0) changeMood(body, fish.species, state === "sick", rand);
+    // Chasing food can leave a fish pointing nearly straight up or down.
+    body.vx = Math.sign(body.vx || 1);
   }
 
-  const speed = SPEED[state] * (pellet ? 1.5 : 1);
+  // Ease in and out, so a dart starts quickly and glides to a stop.
+  const wanted = pellet ? 1.6 : PACE[body.mood];
+  body.pace += (wanted - body.pace) * Math.min(1, dt * (wanted > body.pace ? 6 : 1.8));
+  body.beat += dt * (1 + body.pace * 2.5);
+
+  const speed = SPEED[state] * body.pace;
   body.x += body.vx * speed * dt;
   body.y += body.vy * speed * 0.6 * dt;
 

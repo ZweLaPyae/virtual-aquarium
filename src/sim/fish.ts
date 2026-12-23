@@ -12,7 +12,7 @@ export const ADULT_AT = 7 * DAY;
 
 export const SPECIES = {
   goldfish: { label: "Goldfish", hue: 28 },
-  neon: { label: "Neon tetra", hue: 232 },
+  neon: { label: "Neon tetra", hue: 218 },
   betta: { label: "Betta", hue: 340 },
   angel: { label: "Angelfish", hue: 265 },
   guppy: { label: "Guppy", hue: 165 },

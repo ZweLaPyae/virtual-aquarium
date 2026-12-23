@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { lightness } from "../src/render/canvas";
 import { decorate, drawFish, water } from "../src/render/compose";
 import { SPRITES } from "../src/render/sprites";
 import { DAY, type Fish } from "../src/sim/fish";
-import { COLS, NARROW, type Pellet, ROWS, WIDE, newBody, setTankSize, sinkPellets, swim } from "../src/sim/motion";
+import { BASE, COLS, type Pellet, ROWS, SAND, newBody, setTankSize, sinkPellets, swim, tankFor } from "../src/sim/motion";
 import { darkness } from "../src/sim/night";
 import { seeded } from "../src/sim/random";
 
@@ -25,11 +26,24 @@ describe("night", () => {
 
 describe("drawing", () => {
   it("keeps every sprite frame rectangular", () => {
-    for (const frames of Object.values(SPRITES)) {
+    for (const frames of Object.values(SPRITES).flatMap((stages) => Object.values(stages))) {
       for (const frame of frames) {
         expect(new Set(frame.map((line) => line.length)).size).toBe(1);
         expect(frame.join("")).toMatch(/^[0-9.]+$/);
       }
+    }
+  });
+
+  it("gives every species its own adult shape", () => {
+    const shapes = Object.values(SPRITES).map((s) => s.adult[0].join("\n").replace(/[0-9]/g, "#"));
+    expect(new Set(shapes).size).toBe(shapes.length);
+  });
+
+  it("grows each species with age and moves its tail", () => {
+    for (const { baby, young, adult } of Object.values(SPRITES)) {
+      expect(young[0].length).toBeGreaterThan(baby[0].length);
+      expect(adult[0].length).toBeGreaterThan(young[0].length);
+      expect(adult[0]).not.toEqual(adult[1]);
     }
   });
 
@@ -45,28 +59,62 @@ describe("drawing", () => {
     // Same age in both, so only the condition differs.
     const total = (lastFedAt: number) => {
       const grid = water(0, 0);
-      drawFish(grid, { ...fish, lastFedAt }, { x: 5, y: 5, vx: 1, vy: 0, full: 0 }, 4 * DAY, 0);
+      drawFish(grid, { ...fish, lastFedAt }, { ...newBody(seeded(1)), x: 5, y: 5, vx: 1 }, 4 * DAY);
       return grid.flat().filter((c) => c.hue === 165).reduce((sum, c) => sum + c.d, 0);
     };
     expect(total(0)).toBeLessThan(total(4 * DAY));
   });
 });
 
-describe("narrow tank", () => {
-  afterEach(() => setTankSize(WIDE));
+describe("screen-sized tank", () => {
+  afterEach(() => setTankSize(BASE));
 
-  it("draws a smaller grid", () => {
-    setTankSize(NARROW);
+  it("fits more digits on a bigger screen", () => {
+    expect(tankFor(1920, 1080).cols).toBeGreaterThan(tankFor(375, 812).cols);
+    expect(tankFor(375, 812)).toEqual({ cols: 68, rows: 114 });
+  });
+
+  it("never gets too small for the largest fish", () => {
+    expect(tankFor(100, 100)).toEqual({ cols: 40, rows: 36 });
+  });
+
+  it("draws a grid of the chosen size", () => {
+    setTankSize({ cols: 30, rows: 50 });
     const grid = water(0, 0);
-    expect(grid).toHaveLength(NARROW.rows);
-    expect(grid[0]).toHaveLength(NARROW.cols);
+    expect(grid).toHaveLength(50);
+    expect(grid[0]).toHaveLength(30);
   });
 
   it.each([0, 8 * DAY])("pulls a fish back inside when the tank shrinks (at %i ms)", (now) => {
-    const body = { x: 55, y: 20, vx: 1, vy: 0, full: 0 };
-    setTankSize(NARROW);
+    const body = { ...newBody(seeded(1)), x: 55, y: 20, vx: 1 };
+    setTankSize({ cols: 30, rows: 50 });
     swim(body, fish, 12, 7, [], now, 0.1, seeded(5));
-    expect(body.x).toBeLessThanOrEqual(NARROW.cols - 12);
+    expect(body.x).toBeLessThanOrEqual(18);
+  });
+});
+
+describe("colours", () => {
+  it.each([0, 1])("keeps higher digits darker (darkness %i)", (dark) => {
+    for (const isWater of [true, false]) {
+      const shade = (d: number) => lightness({ d, hue: 0, sat: 0, water: isWater }, dark);
+      for (let d = 1; d <= 9; d++) expect(shade(d)).toBeLessThan(shade(d - 1));
+    }
+  });
+});
+
+describe("swimming moods", () => {
+  it("rests, cruises and darts over a couple of minutes", () => {
+    const rand = seeded(9);
+    const body = newBody(rand);
+    let slowest = Infinity;
+    let fastest = 0;
+    for (let i = 0; i < 2400; i++) {
+      swim(body, fish, 8, 5, [], 0, 0.05, rand);
+      slowest = Math.min(slowest, body.pace);
+      fastest = Math.max(fastest, body.pace);
+    }
+    expect(slowest).toBeLessThan(0.3);
+    expect(fastest).toBeGreaterThan(2);
   });
 });
 
@@ -90,7 +138,7 @@ describe("feeding", () => {
   ])("lets a %s fish eat food resting on the sand", (_stage, width, height) => {
     const rand = seeded(4);
     const body = newBody(rand);
-    const pellets: Pellet[] = [{ x: 30, y: ROWS - 3, rest: 0 }];
+    const pellets: Pellet[] = [{ x: 30, y: ROWS - SAND - 1, rest: 0 }];
     let eaten = -1;
     for (let i = 0; i < 1200 && eaten < 0; i++) {
       eaten = swim(body, fish, width, height, pellets, 0, 0.05, rand);
