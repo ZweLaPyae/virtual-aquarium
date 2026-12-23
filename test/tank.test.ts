@@ -1,8 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { decorate, drawFish, water } from "../src/render/compose";
 import { SPRITES } from "../src/render/sprites";
 import { DAY, type Fish } from "../src/sim/fish";
-import { COLS, type Pellet, ROWS, newBody, sinkPellets, swim } from "../src/sim/motion";
+import { COLS, NARROW, type Pellet, ROWS, WIDE, newBody, setTankSize, sinkPellets, swim } from "../src/sim/motion";
 import { darkness } from "../src/sim/night";
 import { seeded } from "../src/sim/random";
 
@@ -49,6 +49,24 @@ describe("drawing", () => {
       return grid.flat().filter((c) => c.hue === 165).reduce((sum, c) => sum + c.d, 0);
     };
     expect(total(0)).toBeLessThan(total(4 * DAY));
+  });
+});
+
+describe("narrow tank", () => {
+  afterEach(() => setTankSize(WIDE));
+
+  it("draws a smaller grid", () => {
+    setTankSize(NARROW);
+    const grid = water(0, 0);
+    expect(grid).toHaveLength(NARROW.rows);
+    expect(grid[0]).toHaveLength(NARROW.cols);
+  });
+
+  it.each([0, 8 * DAY])("pulls a fish back inside when the tank shrinks (at %i ms)", (now) => {
+    const body = { x: 55, y: 20, vx: 1, vy: 0, full: 0 };
+    setTankSize(NARROW);
+    swim(body, fish, 12, 7, [], now, 0.1, seeded(5));
+    expect(body.x).toBeLessThanOrEqual(NARROW.cols - 12);
   });
 });
 

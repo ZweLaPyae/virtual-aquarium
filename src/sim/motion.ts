@@ -1,7 +1,17 @@
 import { type Fish, type Health, health } from "./fish";
 
-export const COLS = 64;
-export const ROWS = 32;
+/** Narrow screens get fewer, taller columns, so each digit stays readable. */
+export const WIDE = { cols: 64, rows: 32 } as const;
+export const NARROW = { cols: 32, rows: 36 } as const;
+export const NARROW_BELOW_PX = 600;
+
+export let COLS: number = WIDE.cols;
+export let ROWS: number = WIDE.rows;
+
+export function setTankSize(size: { cols: number; rows: number }): void {
+  COLS = size.cols;
+  ROWS = size.rows;
+}
 /** Rows of sand at the bottom. */
 export const SAND = 2;
 
@@ -41,7 +51,7 @@ export function sinkPellets(pellets: Pellet[], dt: number): Pellet[] {
   return pellets
     .map((p) => {
       const y = Math.min(floor, p.y + SINK * dt);
-      return { x: p.x, y, rest: y === floor ? p.rest + dt : 0 };
+      return { x: Math.min(p.x, COLS - 1), y, rest: y === floor ? p.rest + dt : 0 };
     })
     .filter((p) => p.rest < 30);
 }
@@ -63,7 +73,9 @@ export function swim(
   const state = health(fish, now);
   body.full = Math.max(0, body.full - dt);
   if (state === "dead") {
-    body.y = Math.max(0, body.y - 1.5 * dt);
+    // The tank may have shrunk, for example when a phone is rotated.
+    body.x = Math.max(0, Math.min(body.x, COLS - width));
+    body.y = Math.max(0, Math.min(body.y - 1.5 * dt, ROWS - SAND - height));
     return -1;
   }
 

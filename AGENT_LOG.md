@@ -15,7 +15,7 @@ What was given to the AI agent (Claude Code), how the output was checked and wha
 
 **Delegated:** project setup, fish rules, digit drawing, page, tests and CI/CD workflow. The agent also proposed the hunger timing, growth ages and the use of each viewer's clock for night.
 
-**Agent's checks:** type check, 25 unit tests, and runs in a browser with time sped up.
+**Agent's checks:** type check, 28 unit tests, and runs in a browser with time sped up.
 
 | What went wrong | How it was caught | Fix |
 |---|---|---|
@@ -24,6 +24,7 @@ What was given to the AI agent (Claude Code), how the output was checked and wha
 | The blue fish blended into the blue water | Looking at a screenshot | Greyer water, deeper blue fish |
 | One fish could eat all the food while sick fish starved | Browser run: only one fish recovered after feeding | A fish stays full for 60 seconds |
 | Larger fish could not eat food on the sand, although the tests passed | Browser run: no fish recovered after 20 seconds | Any part of a fish can take food; added a test for each size |
+| On phones the digits were too small to read | The agent's check of the live site at phone size | Fewer, taller columns on narrow screens |
 
 **Build and deployment:** not run on the agent's machine; GitHub Actions built, deployed and checked the site on the first push.
 

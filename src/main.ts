@@ -1,14 +1,19 @@
-import { CELL_H, CELL_W, paint } from "./render/canvas";
+import { fit, paint } from "./render/canvas";
 import { decorate, drawFish, drawPellets, spriteSize, water } from "./render/compose";
 import { DAY, type Fish, MAX_FISH, SPECIES, type Species, addFish, feed, health, removeDead, stage } from "./sim/fish";
-import { type Body, COLS, type Pellet, ROWS, newBody, sinkPellets, swim } from "./sim/motion";
+import { type Body, COLS, NARROW, NARROW_BELOW_PX, type Pellet, ROWS, WIDE, newBody, setTankSize, sinkPellets, swim } from "./sim/motion";
 import { darkness } from "./sim/night";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = $<HTMLCanvasElement>("tank");
-canvas.width = COLS * CELL_W;
-canvas.height = ROWS * CELL_H;
 const ctx = canvas.getContext("2d")!;
+const narrow = window.matchMedia(`(max-width: ${NARROW_BELOW_PX - 1}px)`);
+function resize(): void {
+  setTankSize(narrow.matches ? NARROW : WIDE);
+  fit(canvas, ctx);
+}
+narrow.addEventListener("change", resize);
+resize();
 
 // Simulated time can run faster than real time, for testing only (?debug in the address).
 let now = Date.now();

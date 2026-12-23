@@ -4,6 +4,14 @@ import type { Grid } from "./compose";
 export const CELL_W = 12;
 export const CELL_H = 15;
 
+/** Sizes the canvas for the current tank, sharp on high-density screens. */
+export function fit(canvas: HTMLCanvasElement, ctx: CanvasRenderingContext2D): void {
+  const scale = window.devicePixelRatio || 1;
+  canvas.width = COLS * CELL_W * scale;
+  canvas.height = ROWS * CELL_H * scale;
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+}
+
 export function paint(ctx: CanvasRenderingContext2D, grid: Grid, dark: number): void {
   // The backdrop stays close to the lightest water shade.
   ctx.fillStyle = `hsl(200 45% ${97 - dark * 18}%)`;

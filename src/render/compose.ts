@@ -1,5 +1,5 @@
 import { type Fish, SPECIES, health, stage } from "../sim/fish";
-import { type Body, COLS, type Pellet, ROWS, SAND } from "../sim/motion";
+import { type Body, COLS, type Pellet, ROWS, SAND, WIDE } from "../sim/motion";
 import { seeded } from "../sim/random";
 import { SPRITES } from "./sprites";
 
@@ -42,7 +42,7 @@ export function decorate(grid: Grid, seed: number, seconds: number): void {
   }
 
   const floor = ROWS - SAND - 1;
-  const plants = 4 + Math.floor(rand() * 4);
+  const plants = Math.round(((4 + Math.floor(rand() * 4)) * COLS) / WIDE.cols);
   for (let i = 0; i < plants; i++) {
     const x = 2 + Math.floor(rand() * (COLS - 4));
     const height = 4 + Math.floor(rand() * 9);
@@ -53,7 +53,7 @@ export function decorate(grid: Grid, seed: number, seconds: number): void {
     }
   }
 
-  const rocks = 2 + Math.floor(rand() * 3);
+  const rocks = Math.max(1, Math.round(((2 + Math.floor(rand() * 3)) * COLS) / WIDE.cols));
   for (let i = 0; i < rocks; i++) {
     const x = Math.floor(rand() * (COLS - 6));
     const width = 3 + Math.floor(rand() * 4);
