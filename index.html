@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Number Aquarium</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <main>
+      <h1>Number Aquarium</h1>
+      <canvas id="tank" aria-label="Aquarium drawn with digits. Click to drop food."></canvas>
+      <div class="bar">
+        <button id="feed" type="button">Feed</button>
+        <form id="add">
+          <select id="species" aria-label="Species"></select>
+          <input id="name" maxlength="16" placeholder="Name (optional)" aria-label="Fish name" />
+          <button type="submit">Add fish</button>
+        </form>
+        <label id="speed-box" hidden>
+          Test speed
+          <select id="speed">
+            <option value="1">Real time</option>
+            <option value="3600">1 hour per second</option>
+            <option value="86400">1 day per second</option>
+          </select>
+        </label>
+      </div>
+      <p id="message" role="status"></p>
+      <ul id="fish-list"></ul>
+      <p class="note">This early version does not save yet. Reloading the page starts a new tank.</p>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
