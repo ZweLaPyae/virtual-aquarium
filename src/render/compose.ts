@@ -3,7 +3,6 @@ import { type Body, COLS, type Pellet, ROWS, SAND, BASE } from "../sim/motion";
 import { seeded } from "../sim/random";
 import type { Version } from "../sim/settings";
 import { DELUXE } from "./deluxe";
-import { INK } from "./ink";
 import { SPRITES } from "./sprites";
 
 export interface Cell {
@@ -13,8 +12,6 @@ export interface Cell {
   sat: number;
   /** Water is painted much dimmer than everything else at night. */
   water?: boolean;
-  /** Something in the distance, painted faintly (version 2). */
-  far?: boolean;
 }
 
 export type Grid = Cell[][];
@@ -112,7 +109,7 @@ export function drawFish(grid: Grid, fish: Fish, body: Body, now: number, versio
   const dead = state === "dead";
   // The tail beats faster the faster the fish swims.
   const size = stage(fish, now);
-  let rows: readonly (readonly (Cell | null)[])[] = version === 1 ? DELUXE[fish.species][size][0] : INK[fish.species][size];
+  let rows: readonly (readonly (Cell | null)[])[] = DELUXE[fish.species][size][0];
   if (dead) rows = [...rows].reverse(); // belly up
 
   const width = rows[0]?.length ?? 0;
@@ -129,7 +126,9 @@ export function drawFish(grid: Grid, fish: Fish, body: Body, now: number, versio
     line.forEach((cell, dx) => {
       if (!cell) return;
       // A weak fish pales, but never below 3, so it stays visible against night water.
-      const d = state === "healthy" ? cell.d : Math.max(Math.min(cell.d, 3), clamp(cell.d - FADE[state]));
+      // In the home tank, the lamp above catches the top edge of each fish.
+      const lit = version === 2 && !dead && !rows[dy - 1]?.[dx] ? 2 : 0;
+      const d = state === "healthy" ? clamp(cell.d - lit) : Math.max(Math.min(cell.d, 3), clamp(cell.d - FADE[state]));
       const sat = dead ? 0 : state === "sick" ? Math.round(cell.sat * 0.45) : cell.sat;
       const col = Math.round(middle + (dx - middle) * squeeze * (forward ? 1 : -1));
       put(grid, Math.round(body.x) + col, Math.round(body.y) + dy + bend(dx), { d, hue: cell.hue, sat });

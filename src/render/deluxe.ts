@@ -180,30 +180,6 @@ export function sparkles(grid: Grid, seed: number, seconds: number): void {
   }
 }
 
-/** Small faint fish far behind the glass, which give the tank depth. */
-export function distantSchool(grid: Grid, seed: number, seconds: number): void {
-  const rand = seeded(seed + 29);
-  const shape = ["#..##.", ".#####", "#..##."];
-  const span = COLS + 40;
-  for (let school = 0; school < 2; school++) {
-    const speed = 1.5 + rand() * 2;
-    const direction = school % 2 ? -1 : 1;
-    const top = ROWS * (0.12 + rand() * 0.45);
-    const start = rand() * span;
-    for (let i = 0; i < 6; i++) {
-      const travelled = (((start + seconds * speed + i * 7 + rand() * 4) % span) + span) % span;
-      const x = direction > 0 ? travelled - 20 : COLS + 20 - travelled;
-      const y = top + rand() * 12 + Math.sin(seconds * 0.8 + i) * 1.2;
-      shape.forEach((line, dy) => {
-        [...line].forEach((char, dx) => {
-          if (char !== "#") return;
-          put(grid, x + (direction > 0 ? dx : line.length - 1 - dx), y + dy, { d: 4, hue: 200, sat: 40, far: true });
-        });
-      });
-    }
-  }
-}
-
 /** Moving patches of light on the sand, as cast by ripples on the surface. */
 export function caustics(grid: Grid, seconds: number): void {
   for (let y = Math.max(0, ROWS - SAND - 3); y < ROWS; y++) {

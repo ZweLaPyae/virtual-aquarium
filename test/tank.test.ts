@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { inkColor } from "../src/render/canvas";
-import { inkScene, inkWater } from "../src/render/ink";
+import { tankColor } from "../src/render/canvas";
+import { tankScene, tankWater } from "../src/render/tank";
 import { drawFish, water } from "../src/render/compose";
 import { DELUXE, caustics, drawRipples, reef } from "../src/render/deluxe";
 import { SPRITES } from "../src/render/sprites";
@@ -68,22 +68,19 @@ describe("drawing", () => {
     expect(a).not.toEqual(water(0, 0));
   });
 
-  it("paints the same ink scene for the same seed", () => {
-    const a = inkWater(0);
-    const b = inkWater(0);
-    inkScene(a, 42, 0, false);
-    inkScene(b, 42, 0, false);
-    expect(a).toEqual(b);
-    expect(a).not.toEqual(inkWater(0));
+  const home = (seconds: number) => {
+    const grid = tankWater(seconds);
+    tankScene(grid, 42, seconds);
+    return grid;
+  };
+
+  it("builds the same home tank for the same seed", () => {
+    expect(home(0)).toEqual(home(0));
+    expect(home(0)).not.toEqual(tankWater(0));
   });
 
-  it("paints a different sky at night", () => {
-    const sky = (night: boolean) => {
-      const grid = inkWater(0);
-      inkScene(grid, 42, 0, night);
-      return grid;
-    };
-    expect(sky(true)).not.toEqual(sky(false));
+  it("keeps the equipment and plants moving", () => {
+    expect(home(0)).not.toEqual(home(0.7));
   });
 
   it("draws the two versions differently", () => {
@@ -133,16 +130,23 @@ describe("screen-sized tank", () => {
   });
 });
 
-describe("ink colours", () => {
-  it.each([0, 1])("gives higher digits more pigment (darkness %i)", (dark) => {
+describe("home tank colours", () => {
+  it.each([0, 1])("keeps higher digits darker (darkness %i)", (dark) => {
     for (const isWater of [true, false]) {
-      const light = (d: number) => inkColor({ d, hue: 0, sat: 0, water: isWater }, dark).l;
+      const light = (d: number) => tankColor({ d, hue: 30, sat: 60, water: isWater }, dark).l;
       for (let d = 1; d <= 9; d++) expect(light(d)).toBeLessThan(light(d - 1));
     }
   });
 
-  it("leaves blank water nearly blank", () => {
-    expect(inkColor({ d: 0, hue: 212, sat: 35, water: true }, 0).a).toBeLessThan(0.2);
+  it("keeps the darkest digit visible on the black backing", () => {
+    expect(tankColor({ d: 9, hue: 30, sat: 60 }, 1).l).toBeGreaterThanOrEqual(30);
+  });
+
+  it("dims colours at night without changing them, and turns the water blue", () => {
+    const orange = { d: 3, hue: 30, sat: 60 };
+    expect(tankColor(orange, 1).h).toBe(30);
+    expect(tankColor(orange, 1).s).toBeLessThan(tankColor(orange, 0).s);
+    expect(tankColor({ d: 3, hue: 176, sat: 45, water: true }, 1).h).toBeCloseTo(222);
   });
 });
 

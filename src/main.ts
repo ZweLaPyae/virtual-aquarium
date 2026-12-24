@@ -1,12 +1,12 @@
-import "@fontsource/shippori-mincho/latin-500.css";
-import "@fontsource/shippori-mincho/latin-700.css";
-import "@fontsource/courier-prime/latin-700.css";
+import "@fontsource/outfit/latin-500.css";
+import "@fontsource/outfit/latin-600.css";
+import "@fontsource/ibm-plex-mono/latin-600.css";
 import "@fontsource/cormorant-garamond/700.css";
 import "@fontsource/manrope/500.css";
 import "@fontsource/manrope/700.css";
 import "@fontsource/jetbrains-mono/600.css";
-import { type Ripple, RIPPLE_SECONDS, caustics, distantSchool, drawRipples, reef, sparkles } from "./render/deluxe";
-import { inkScene, inkWater } from "./render/ink";
+import { type Ripple, RIPPLE_SECONDS, caustics, drawRipples, reef, sparkles } from "./render/deluxe";
+import { tankScene, tankWater } from "./render/tank";
 import { fit, font, forget, paint, setLook } from "./render/canvas";
 import { type Grid, drawBubbles, drawFish, drawPellets, spriteSize, water } from "./render/compose";
 import { DAY, type Fish, MAX_FISH, SPECIES, type Species, addFish, feed, health, removeDead, stage } from "./sim/fish";
@@ -185,18 +185,18 @@ function frame(time: number): void {
   const dark = darkFor(theme, clock.getHours() + clock.getMinutes() / 60);
   const seconds = time / 1000;
   if (seconds - stillAt > 0.15 || still.length !== ROWS || still[0]?.length !== COLS) {
-    still = version === 1 ? water(dark, seconds) : inkWater(seconds);
+    still = version === 1 ? water(dark, seconds) : tankWater(seconds);
     stillAt = seconds;
   }
   const grid = still.map((row) => row.slice());
   if (version === 1) {
-    distantSchool(grid, seed, seconds);
     sparkles(grid, seed, seconds);
     reef(grid, seed, seconds);
     caustics(grid, seconds);
     drawBubbles(grid, seed, seconds);
   } else {
-    inkScene(grid, seed, seconds, dark >= 0.5);
+    tankScene(grid, seed, seconds);
+    caustics(grid, seconds);
   }
 
   fish = fish.map((f) => {

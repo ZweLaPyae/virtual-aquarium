@@ -165,60 +165,81 @@ li { display: flex; gap: 8px; align-items: center; padding: 4px 0; }
 [data-version="1"] .corner #open-actions, [data-version="1"] #feed { background: var(--accent); color: var(--on-accent); }
 [data-version="1"] li { border-bottom: 1px solid var(--line); padding: 8px 0; }
 
-/* ---- Version 2: ink on paper ---- */
+/* ---- Version 2: a planted tank in a room ---- */
 :root[data-version="2"] {
-  --panel: #fbf6ea;
-  --text: #2a2420;
-  --field: #fffdf6;
-  --line: #2a2420;
-  --accent: #c73e2c;
-  --on-accent: #fff8ec;
-  --backdrop: #f3ecdb;
-  --grain: rgb(120 96 60 / 0.09);
-  --lift: rgb(42 36 32 / 0.22);
+  color-scheme: dark;
+  --panel: rgb(14 18 20 / 0.92);
+  --text: #e8efec;
+  --field: #1b2225;
+  --line: rgb(255 255 255 / 0.14);
+  --accent: #8fe3b0;
+  --on-accent: #07120c;
+  --lamp: #fff3d6;
+  --water-top: #0e3a39;
 }
 :root[data-version="2"][data-theme="dark"] {
-  --panel: #1d2745;
-  --text: #efe7d2;
-  --field: #252f52;
-  --line: #d8cdb0;
-  --accent: #e0604a;
-  --backdrop: #141d38;
-  --grain: rgb(255 244 214 / 0.05);
-  --lift: rgb(0 0 0 / 0.45);
+  --accent: #8fb0ff;
+  --on-accent: #070c1c;
+  --lamp: #6f8dff;
+  --water-top: #0a1638;
 }
-[data-version="2"] body { font-family: "Shippori Mincho", Georgia, serif; }
-/* Paper fibre: two fine, offset dot patterns. */
+[data-version="2"] body { font-family: "Outfit", system-ui, sans-serif; }
+/* Black backing behind the glass, lifted where the lamp reaches. */
 [data-version="2"] canvas {
   background:
-    radial-gradient(var(--grain) 1px, transparent 1.6px) 0 0 / 7px 7px,
-    radial-gradient(var(--grain) 1px, transparent 1.6px) 3px 4px / 11px 13px,
-    var(--backdrop);
+    radial-gradient(ellipse 70% 75% at 50% -5%, var(--water-top), transparent 100%),
+    #030607;
+}
+/* The tank itself: black rim, cabinet edge below and reflections on the glass. */
+[data-version="2"] body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  border: solid #0a0c0d;
+  border-width: 7px 9px 0;
+  border-bottom: 16px solid #3a2a1e;
+  border-image: none;
+  box-shadow: inset 0 0 0 1px rgb(190 255 230 / 0.16), inset 0 -3px 0 #0a0c0d;
+  background:
+    linear-gradient(100deg, transparent 8%, rgb(255 255 255 / 0.05) 11%, transparent 15%, transparent 17%, rgb(255 255 255 / 0.03) 18%, transparent 21%),
+    linear-gradient(90deg, rgb(255 255 255 / 0.05), transparent 3%, transparent 97%, rgb(255 255 255 / 0.05));
+}
+/* The lamp hanging over the middle. */
+[data-version="2"] body::before {
+  content: "";
+  position: fixed;
+  z-index: 1;
+  top: 0;
+  left: 50%;
+  width: min(44vw, 540px);
+  height: 9px;
+  translate: -50% 0;
+  border-radius: 0 0 8px 8px;
+  pointer-events: none;
+  background: linear-gradient(#16191b 55%, var(--lamp));
+  box-shadow: 0 6px 22px 2px color-mix(in srgb, var(--lamp) 55%, transparent);
 }
 [data-version="2"] h1, [data-version="2"] .corner button, [data-version="2"] .theme, [data-version="2"] dialog,
 [data-version="2"] dialog button, [data-version="2"] dialog select, [data-version="2"] dialog input {
-  border: 1.5px solid var(--line);
-  border-radius: 14px 6px 16px 7px; /* uneven, as if drawn by hand */
+  border: 1px solid var(--line);
+  border-radius: 10px;
 }
-[data-version="2"] h1, [data-version="2"] .corner button, [data-version="2"] .theme { box-shadow: 3px 3px 0 var(--lift); }
-[data-version="2"] .thumb { border-radius: 10px 5px 11px 5px; }
-[data-version="2"] h1 { display: flex; align-items: center; gap: 10px; font-weight: 700; padding: 0 8px 0 18px; }
-/* A red seal, as on a painting. */
-[data-version="2"] h1::after {
-  content: "\9B5A";
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 5px;
+[data-version="2"] h1, [data-version="2"] .corner button, [data-version="2"] .theme { box-shadow: 0 8px 20px rgb(0 0 0 / 0.5); }
+[data-version="2"] .thumb { border-radius: 7px; }
+[data-version="2"] h1 { display: flex; align-items: center; gap: 10px; font-weight: 600; padding: 0 18px 0 14px; }
+/* A status light, as on tank equipment. */
+[data-version="2"] h1::before {
+  content: "";
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
   background: var(--accent);
-  color: var(--on-accent);
-  font-size: 1rem;
-  transform: rotate(-4deg);
+  box-shadow: 0 0 9px var(--accent);
 }
+[data-version="2"] .corner button { font-weight: 500; }
 [data-version="2"] .corner #open-actions, [data-version="2"] #feed { background: var(--accent); color: var(--on-accent); }
-[data-version="2"] dialog { box-shadow: 6px 6px 0 var(--lift); }
-[data-version="2"] li { border-bottom: 1px dashed var(--line); padding: 8px 0; }
+[data-version="2"] li { border-bottom: 1px solid var(--line); padding: 8px 0; }
 
 @media (prefers-reduced-motion: reduce) {
   dialog[open] { animation: none; }
