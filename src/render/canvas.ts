@@ -1,7 +1,16 @@
 import { COLS, ROWS } from "../sim/motion";
 import type { Cell, Grid } from "./compose";
 
-export const FONT = "'DM Mono', ui-monospace, Consolas, monospace";
+import type { Version } from "../sim/settings";
+
+/** Digit font for each version. */
+export const FONTS: Record<Version, string> = {
+  1: "500 {size}px 'DM Mono', ui-monospace, Consolas, monospace",
+  2: "600 {size}px 'JetBrains Mono', ui-monospace, Consolas, monospace",
+};
+export const font = (version: Version, size: number) => FONTS[version].replace("{size}", String(size));
+
+let look: Version = 1;
 
 /** Cell size in device pixels, set by `fit`. */
 let cellW = 7;
@@ -22,6 +31,28 @@ export function fit(canvas: HTMLCanvasElement, width: number, height: number): v
   cellH = canvas.height / ROWS;
   fontSize = Math.min(cellW * 1.6, cellH * 1.05);
   forget();
+}
+
+export function setLook(version: Version): void {
+  look = version;
+  forget();
+}
+
+/**
+ * Version 2 colours: faint water over a CSS gradient, and creatures whose hue turns
+ * slightly from highlight to shadow, like light on scales.
+ */
+export function premium(cell: Cell, dark: number): { h: number; s: number; l: number; a: number } {
+  if (cell.water) {
+    return { h: 198, s: mix(55, 60, dark), l: mix(52, 74, dark) - cell.d * 4, a: mix(0.3, 0.2, dark) };
+  }
+  const plain = cell.sat < 20; // rocks and dead fish stay grey
+  return {
+    h: plain ? cell.hue : (cell.hue + (6 - cell.d) * 4 + 360) % 360,
+    s: plain ? cell.sat : Math.min(92, cell.sat + mix(8, 16, dark)),
+    l: mix(58, 93, dark) - cell.d * mix(4.2, 5, dark),
+    a: 1,
+  };
 }
 
 /** Redraws everything next time, for example once the font has loaded. */
@@ -45,12 +76,23 @@ function tile(cell: Cell, dark: number): HTMLCanvasElement {
   canvas.width = Math.ceil(cellW);
   canvas.height = Math.ceil(cellH);
   const ctx = canvas.getContext("2d")!;
-  ctx.fillStyle = `hsl(205 ${mix(45, 55, dark)}% ${mix(96, 7, dark)}%)`;
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.font = `500 ${fontSize}px ${FONT}`;
+  ctx.font = font(look, fontSize);
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillStyle = `hsl(${cell.hue} ${cell.sat}% ${lightness(cell, dark)}%)`;
+  if (look === 1) {
+    ctx.fillStyle = `hsl(205 ${mix(45, 55, dark)}% ${mix(96, 7, dark)}%)`;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.font = font(look, fontSize);
+    ctx.fillStyle = `hsl(${cell.hue} ${cell.sat}% ${lightness(cell, dark)}%)`;
+  } else {
+    // No backdrop here: the page's gradient shows through.
+    const { h, s, l, a } = premium(cell, dark);
+    ctx.fillStyle = `hsl(${h} ${s}% ${l}% / ${a})`;
+    if (!cell.water && dark > 0.5) {
+      ctx.shadowColor = `hsl(${h} ${s}% ${l}% / 0.8)`;
+      ctx.shadowBlur = cellW * 0.6;
+    }
+  }
   ctx.fillText(String(cell.d), canvas.width / 2, canvas.height / 2);
   return canvas;
 }
@@ -73,7 +115,9 @@ export function paint(ctx: CanvasRenderingContext2D, grid: Grid, dark: number): 
       let image = tiles.get(key);
       if (!image) tiles.set(key, (image = tile(cell, step)));
       const left = Math.round(x * cellW);
-      ctx.drawImage(image, left, top, Math.round((x + 1) * cellW) - left, height);
+      const width = Math.round((x + 1) * cellW) - left;
+      if (look === 2) ctx.clearRect(left, top, width, height);
+      ctx.drawImage(image, left, top, width, height);
     });
   });
 }

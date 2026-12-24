@@ -1,6 +1,8 @@
 import { type Fish, SPECIES, health, stage } from "../sim/fish";
 import { type Body, COLS, type Pellet, ROWS, SAND, BASE } from "../sim/motion";
 import { seeded } from "../sim/random";
+import type { Version } from "../sim/settings";
+import { DELUXE } from "./deluxe";
 import { SPRITES } from "./sprites";
 
 export interface Cell {
@@ -91,6 +93,8 @@ export function drawBubbles(grid: Grid, seed: number, seconds: number): void {
       blob(grid, Math.round(x + wobble), Math.round(floor - rise), radius, radius, (r) =>
         r > 0.45 ? { d: 1, hue: 190, sat: 55 } : null,
       );
+      // A glint on the upper left.
+      put(grid, Math.round(x + wobble) - 1, Math.round(floor - rise) - 1, { d: 0, hue: 190, sat: 40 });
     }
   }
 }
@@ -136,22 +140,30 @@ export function spriteSize(fish: Fish, now: number): { width: number; height: nu
   return { width: rows[0]?.length ?? 0, height: rows.length };
 }
 
-export function drawFish(grid: Grid, fish: Fish, body: Body, now: number): void {
+export function drawFish(grid: Grid, fish: Fish, body: Body, now: number, version: Version = 1): void {
   const state = health(fish, now);
   const dead = state === "dead";
   // The tail beats faster the faster the fish swims.
   const frame = dead ? 0 : Math.floor(body.beat) % 2;
-  let rows = SPRITES[fish.species][stage(fish, now)][frame as 0 | 1];
-  if (dead) rows = [...rows].reverse(); // belly up
+  const size = stage(fish, now);
   const { hue } = SPECIES[fish.species];
+  // Version 1 has one colour per fish; version 2 brings its own colours per cell.
+  let rows: readonly (readonly (Cell | null)[])[] =
+    version === 2
+      ? DELUXE[fish.species][size][frame as 0 | 1]
+      : SPRITES[fish.species][size][frame as 0 | 1].map((line) =>
+          [...line].map((char) => (char === "." ? null : { d: Number(char), hue, sat: 75 })),
+        );
+  if (dead) rows = [...rows].reverse(); // belly up
 
   rows.forEach((line, dy) => {
-    [...line].forEach((char, dx) => {
-      if (char === ".") return;
-      // Never fade below 3, so a fish stays visible against night water.
-      const d = Math.max(3, clamp(Number(char) - FADE[state]));
+    line.forEach((cell, dx) => {
+      if (!cell) return;
+      // A weak fish pales, but never below 3, so it stays visible against night water.
+      const d = version === 2 && state === "healthy" ? cell.d : Math.max(3, clamp(cell.d - FADE[state]));
+      const sat = dead ? 0 : state === "sick" ? Math.round(cell.sat * 0.45) : cell.sat;
       const col = body.vx >= 0 ? dx : line.length - 1 - dx;
-      put(grid, Math.round(body.x) + col, Math.round(body.y) + dy, { d, hue, sat: dead ? 0 : state === "sick" ? 35 : 75 });
+      put(grid, Math.round(body.x) + col, Math.round(body.y) + dy, { d, hue: cell.hue, sat });
     });
   });
 }

@@ -1,11 +1,16 @@
 import "@fontsource/dm-mono/500.css";
 import "@fontsource/quicksand/500.css";
 import "@fontsource/quicksand/700.css";
-import { FONT, fit, forget, paint } from "./render/canvas";
+import "@fontsource/cormorant-garamond/700.css";
+import "@fontsource/manrope/500.css";
+import "@fontsource/manrope/700.css";
+import "@fontsource/jetbrains-mono/600.css";
+import { reef, sparkles } from "./render/deluxe";
+import { fit, font, forget, paint, setLook } from "./render/canvas";
 import { type Grid, decorate, drawBubbles, drawFish, drawPellets, spriteSize, water } from "./render/compose";
 import { DAY, type Fish, MAX_FISH, SPECIES, type Species, addFish, feed, health, removeDead, stage } from "./sim/fish";
 import { type Body, COLS, type Pellet, ROWS, newBody, setTankSize, tankFor, sinkPellets, swim } from "./sim/motion";
-import { darkness } from "./sim/night";
+import { type ThemeMode, type Version, darkFor, readTheme, readVersion } from "./sim/settings";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = $<HTMLCanvasElement>("tank");
@@ -17,7 +22,51 @@ function resize(): void {
 }
 window.addEventListener("resize", resize);
 resize();
-document.fonts.load(`500 16px ${FONT}`).then(forget);
+
+// The choices are remembered in this browser. Storage can be blocked, so failures are ignored.
+const load = (key: string) => {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+};
+const save = (key: string, value: string) => {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // The choice then lasts until the page is closed.
+  }
+};
+
+let theme: ThemeMode = readTheme(load("theme"));
+const themeSwitch = $("theme");
+function showTheme(): void {
+  themeSwitch.dataset.mode = theme;
+  themeSwitch.querySelector<HTMLInputElement>(`input[value="${theme}"]`)!.checked = true;
+}
+themeSwitch.addEventListener("change", (event) => {
+  theme = readTheme((event.target as HTMLInputElement).value);
+  save("theme", theme);
+  showTheme();
+});
+showTheme();
+
+let version: Version = readVersion(load("version"));
+function showVersion(): void {
+  const other = version === 1 ? 2 : 1;
+  document.documentElement.dataset.version = String(version);
+  $("version").textContent = `Version ${other}`;
+  $("version").setAttribute("aria-label", `Switch to version ${other}`);
+  setLook(version);
+  document.fonts.load(font(version, 16)).then(forget);
+}
+$("version").addEventListener("click", () => {
+  version = version === 1 ? 2 : 1;
+  save("version", String(version));
+  showVersion();
+});
+showVersion();
 
 const dialog = $<HTMLDialogElement>("actions");
 $("open-actions").addEventListener("click", () => {
@@ -126,14 +175,19 @@ function frame(time: number): void {
 
   pellets = sinkPellets(pellets, dt);
   const clock = new Date(now);
-  const dark = darkness(clock.getHours() + clock.getMinutes() / 60);
+  const dark = darkFor(theme, clock.getHours() + clock.getMinutes() / 60);
   const seconds = time / 1000;
   if (seconds - stillAt > 0.15 || still.length !== ROWS || still[0]?.length !== COLS) {
     still = water(dark, seconds);
     stillAt = seconds;
   }
   const grid = still.map((row) => row.slice());
-  decorate(grid, seed, seconds);
+  if (version === 2) {
+    sparkles(grid, seed, seconds);
+    reef(grid, seed, seconds);
+  } else {
+    decorate(grid, seed, seconds);
+  }
   drawBubbles(grid, seed, seconds);
 
   fish = fish.map((f) => {
@@ -147,10 +201,10 @@ function frame(time: number): void {
   });
 
   drawPellets(grid, pellets);
-  for (const f of fish) drawFish(grid, f, bodies.get(f.id)!, now);
+  for (const f of fish) drawFish(grid, f, bodies.get(f.id)!, now, version);
   paint(ctx, grid, dark);
-  const theme = dark >= 0.5 ? "dark" : "light";
-  if (document.documentElement.dataset.theme !== theme) document.documentElement.dataset.theme = theme;
+  const shade = dark >= 0.5 ? "dark" : "light";
+  if (document.documentElement.dataset.theme !== shade) document.documentElement.dataset.theme = shade;
   renderList();
   requestAnimationFrame(frame);
 }

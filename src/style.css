@@ -21,15 +21,19 @@
 html, body { margin: 0; height: 100%; overflow: hidden; }
 body { font-family: Quicksand, system-ui, sans-serif; font-weight: 500; color: var(--text); }
 canvas { position: fixed; inset: 0; width: 100%; height: 100%; cursor: pointer; touch-action: manipulation; }
-h1, #open-actions { position: fixed; z-index: 1; margin: 0; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); }
+.corner { position: fixed; z-index: 1; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.brand { top: calc(12px + env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left)); max-width: calc(100% - 24px); }
+.controls { top: calc(12px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right)); }
 h1 {
-  top: calc(12px + env(safe-area-inset-top));
-  left: calc(12px + env(safe-area-inset-left));
-  padding: 8px 18px;
+  margin: 0;
+  padding: 0 18px;
+  line-height: 42px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
   font-size: 1.05rem;
-  pointer-events: none;
 }
-#open-actions { top: calc(12px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right)); }
+.corner button, .theme { border-radius: 999px; background-color: var(--panel); }
 
 button, select, input {
   font: inherit;
@@ -41,7 +45,44 @@ button, select, input {
   background: var(--field);
 }
 button { cursor: pointer; font-weight: 700; }
-#open-actions { padding: 8px 22px; background: var(--accent); color: var(--on-accent); border-color: transparent; }
+.corner #open-actions { padding: 8px 22px; background: var(--accent); color: var(--on-accent); border-color: transparent; }
+
+/* Theme switch: three icons with a pill that glides to the chosen one. */
+.theme { position: relative; display: flex; padding: 3px; border: 1px solid var(--line); }
+.theme label { position: relative; display: grid; place-items: center; width: 40px; height: 36px; cursor: pointer; }
+.theme input { position: absolute; inset: 0; margin: 0; min-height: 0; opacity: 0; cursor: pointer; }
+.theme svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.6;
+  pointer-events: none;
+  transition: transform 420ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 250ms;
+}
+.theme label:hover svg { opacity: 1; transform: scale(1.12); }
+.theme input:checked + svg { opacity: 1; color: var(--on-accent); }
+.theme input:checked + .icon-day { transform: rotate(90deg) scale(1.1); }
+.theme input:checked + .icon-night { transform: rotate(-20deg) scale(1.1); }
+.theme input:focus-visible + svg { outline: 2px solid currentColor; outline-offset: 5px; border-radius: 4px; }
+.thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 40px;
+  height: 36px;
+  border-radius: 999px;
+  background: var(--accent);
+  transition: transform 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.theme[data-mode="night"] .thumb { transform: translateX(100%); }
+.theme[data-mode="system"] .thumb { transform: translateX(200%); }
+.corner button { transition: transform 200ms ease, filter 200ms ease; }
+.corner button:hover { transform: translateY(-1px); filter: brightness(1.08); }
+.corner button:active { transform: scale(0.96); }
 
 /* The pop-up slides to the middle from the corner holding its button. */
 dialog {
@@ -59,7 +100,7 @@ dialog::backdrop { background: rgb(0 10 20 / 0.45); }
 @keyframes slide-in {
   from { opacity: 0; transform: translate(35vw, -35vh) scale(0.6); }
 }
-header { display: flex; justify-content: space-between; align-items: center; }
+dialog header { display: flex; justify-content: space-between; align-items: center; }
 h2 { margin: 0; font-size: 1.2rem; }
 #close-actions { min-width: 44px; padding: 0; }
 #feed { background: var(--accent); color: var(--on-accent); border-color: transparent; }
@@ -75,13 +116,56 @@ li { display: flex; gap: 8px; align-items: center; padding: 4px 0; }
 #message { margin: 0; }
 #message:empty { display: none; }
 
-/* On phones the button sits where the thumb is, and the pop-up rises from there. */
+/* On phones the controls sit where the thumb is, and the pop-up rises from there. */
 @media (max-width: 599px) {
-  #open-actions { top: auto; bottom: calc(16px + env(safe-area-inset-bottom)); }
+  .controls { top: auto; bottom: calc(16px + env(safe-area-inset-bottom)); }
   @keyframes slide-in {
     from { opacity: 0; transform: translateY(60vh); }
   }
 }
+
+/* ---- Version 2 ---- */
+:root[data-version="2"] {
+  --panel: rgb(255 255 255 / 0.55);
+  --text: #0e2a3a;
+  --field: rgb(255 255 255 / 0.7);
+  --line: rgb(150 112 52 / 0.35);
+  --accent: linear-gradient(135deg, #b98a45, #e6c786 55%, #b4843c);
+  --on-accent: #241803;
+  --backdrop: linear-gradient(180deg, #f7fbfa 0%, #dcf0f1 40%, #aed5e0 100%);
+}
+:root[data-version="2"][data-theme="dark"] {
+  --panel: rgb(9 20 38 / 0.55);
+  --text: #f3ead8;
+  --field: rgb(255 255 255 / 0.06);
+  --line: rgb(226 196 135 / 0.28);
+  --backdrop: radial-gradient(ellipse at 50% -10%, #16466a 0%, #0a2039 38%, #050d1d 70%, #02060f 100%);
+}
+[data-version="2"] body { font-family: Manrope, system-ui, sans-serif; letter-spacing: 0.01em; }
+[data-version="2"] canvas { background: var(--backdrop); }
+/* Soft light from above and darker edges. */
+[data-version="2"] body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(105deg, transparent 18%, rgb(190 230 255 / 0.07) 26%, transparent 34%, transparent 55%, rgb(190 230 255 / 0.05) 66%, transparent 76%),
+    radial-gradient(ellipse at center, transparent 55%, rgb(0 6 18 / 0.38) 100%);
+}
+[data-version="2"] h1, [data-version="2"] h2 { font-family: "Cormorant Garamond", Georgia, serif; font-weight: 700; letter-spacing: 0.04em; }
+[data-version="2"] h1 { font-size: 1.45rem; padding: 0 22px; }
+[data-version="2"] h2 { font-size: 1.7rem; }
+[data-version="2"] h1, [data-version="2"] .corner button, [data-version="2"] .theme, [data-version="2"] dialog {
+  backdrop-filter: blur(16px) saturate(1.3);
+  box-shadow: 0 10px 34px rgb(0 8 24 / 0.28), inset 0 1px 0 rgb(255 255 255 / 0.12);
+}
+[data-version="2"] .corner button { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+[data-version="2"] dialog { border-radius: 26px; padding: 22px 24px; }
+[data-version="2"] .corner #open-actions, [data-version="2"] #feed { background: var(--accent); color: var(--on-accent); }
+[data-version="2"] li { border-bottom: 1px solid var(--line); padding: 8px 0; }
+
 @media (prefers-reduced-motion: reduce) {
   dialog[open] { animation: none; }
+  .thumb, .theme svg, .corner button { transition: none; }
 }

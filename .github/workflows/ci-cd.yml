@@ -42,4 +42,4 @@ jobs:
       - name: Check the site is up
         env:
           URL: ${{ steps.deploy.outputs.deployment-url }}
-        run: curl --fail --silent --show-error --retry 10 --retry-delay 6 --retry-all-errors "$URL" | grep -q "Number Aquarium"
+        run: curl --fail --silent --show-error --retry 10 --retry-delay 6 --retry-all-errors "$URL" | grep -q "Virtual Aquarium"

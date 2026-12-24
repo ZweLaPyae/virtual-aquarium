@@ -20,7 +20,7 @@ const shade = (r: number) => Math.round(8 - 3.5 * r * r);
 /** Thin stripes along a fin. */
 const ray = (v: number) => (Math.floor(Math.abs(v - 0.5) * 14) % 2 ? 4 : 3);
 
-const SHAPES: Record<Species, Shape> = {
+export const SHAPES: Record<Species, Shape> = {
   goldfish(u, v) {
     const body = oval(u, v, 0.63, 0.5, 0.36, 0.4);
     if (body <= 1) return shade(body);
@@ -60,7 +60,7 @@ const SHAPES: Record<Species, Shape> = {
   },
 };
 
-const SIZES: Record<Species, Record<Stage, readonly [number, number]>> = {
+export const SIZES: Record<Species, Record<Stage, readonly [number, number]>> = {
   goldfish: { baby: [10, 7], young: [18, 11], adult: [26, 15] },
   neon: { baby: [12, 5], young: [18, 7], adult: [24, 9] },
   betta: { baby: [12, 7], young: [18, 11], adult: [26, 19] },

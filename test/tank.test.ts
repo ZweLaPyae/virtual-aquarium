@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { lightness } from "../src/render/canvas";
 import { decorate, drawFish, water } from "../src/render/compose";
+import { DELUXE, reef } from "../src/render/deluxe";
 import { SPRITES } from "../src/render/sprites";
 import { DAY, type Fish } from "../src/sim/fish";
 import { BASE, COLS, type Pellet, ROWS, SAND, newBody, setTankSize, sinkPellets, swim, tankFor } from "../src/sim/motion";
@@ -45,6 +46,25 @@ describe("drawing", () => {
       expect(adult[0].length).toBeGreaterThan(young[0].length);
       expect(adult[0]).not.toEqual(adult[1]);
     }
+  });
+
+  it("gives version 2 fish several colours in the same shape as version 1", () => {
+    for (const [species, stages] of Object.entries(DELUXE)) {
+      const art = stages.adult[0];
+      const mask = art.map((row) => row.map((c) => (c ? "#" : ".")).join(""));
+      const plain = SPRITES[species as keyof typeof SPRITES].adult[0].map((row) => row.replace(/[0-9]/g, "#"));
+      expect(mask).toEqual(plain);
+      expect(new Set(art.flat().filter(Boolean).map((c) => c!.hue)).size).toBeGreaterThan(2);
+    }
+  });
+
+  it("builds the same reef for the same seed", () => {
+    const a = water(0, 0);
+    const b = water(0, 0);
+    reef(a, 42, 0);
+    reef(b, 42, 0);
+    expect(a).toEqual(b);
+    expect(a).not.toEqual(water(0, 0));
   });
 
   it("draws the same decorations for the same seed", () => {
