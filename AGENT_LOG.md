@@ -50,6 +50,18 @@ What was given to the AI agent (Claude Code), how the output was checked and wha
 
 **Trade-off:** each digit is half as wide, so it is harder to read, especially on phones.
 
+## Theme choice and a second design
+
+**My direction:** rename to Virtual Aquarium, let users choose day, night or system theme, and add a premium-looking version 2 beside the first design so I can compare them.
+
+**Delegated:** the theme menu, the version switch and the look of version 2.
+
+## Polishing version 2
+
+**My feedback:** version 2 looked premium and should be the default, but its fish and decorations did not, and the theme drop-down looked dated.
+
+**Delegated:** lit and patterned fish, a reef with kelp, coral, anemones and dunes, and an animated icon switch for the theme.
+
 ## My checks
 
 _To fill in: what I tried myself, what I found and what I changed._

@@ -1,4 +1,4 @@
-# Number Aquarium
+# Virtual Aquarium
 
 A calm virtual aquarium where everything is drawn with digits. The colour says what a thing is, and the digit says how dark it is, from 0 (lightest) to 9 (darkest).
 
@@ -8,6 +8,8 @@ A calm virtual aquarium where everything is drawn with digits. The colour says w
 - Feed with the button, or click the water to drop one pellet
 - Fish get hungry after 1 day without food, sick after 3 and die after 7
 - Full-screen tank; actions open in a pop-up from the Actions button
+- Day, night or system (your clock) theme
+- Two visual designs to compare; version 2, with a reef and patterned fish, is the default
 - Random decorations, and a theme and water that darken at night (your own clock)
 
 The tank is not saved yet, so reloading starts a new one.
