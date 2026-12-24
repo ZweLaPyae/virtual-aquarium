@@ -9,7 +9,10 @@ A calm virtual aquarium where everything is drawn with digits. The colour says w
 - Fish get hungry after 1 day without food, sick after 3 and die after 7
 - Full-screen tank; actions open in a pop-up from the Actions button
 - Day, night or system (your clock) theme
-- Two visual designs to compare; version 2, the default, has patterned fish that bend as they swim and turn smoothly, a reef with light moving on the sand, distant fish and ripples where food lands
+- Two designs to compare, switched with the button beside the title:
+  - **Version 1** (default): deep water, gold accents, patterned fish and a reef
+  - **Version 2:** an ink painting on paper, with reeds, lily pads, hills and a red sun or a pale moon
+- In both, fish bend as they swim and turn smoothly, and food leaves ripples
 - Random decorations, and a theme and water that darken at night (your own clock)
 
 The tank is not saved yet, so reloading starts a new one.

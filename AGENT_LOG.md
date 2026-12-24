@@ -78,6 +78,14 @@ What was given to the AI agent (Claude Code), how the output was checked and wha
 
 **Chosen by the agent:** bodies that bend as fish swim, smooth turning, light moving on the sand, faint distant fish for depth, and ripples where food lands.
 
+## A misread request, and a second design redone
+
+**What went wrong:** asked to improve "version 2", the agent improved the premium design. The button showed the number of the design you would switch to, so I read it as naming the current one: premium was "Version 1" to me.
+
+**How it was caught:** I told the agent it had misunderstood.
+
+**Fix:** the button now names the design on screen, premium is Version 1 everywhere, and Version 2 was redesigned as an ink painting so that it competes with Version 1 without copying it.
+
 ## My checks
 
 _To fill in: what I tried myself, what I found and what I changed._
