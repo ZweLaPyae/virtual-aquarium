@@ -7,8 +7,8 @@
     {
       "binding": "DB",
       "database_name": "virtual-aquarium",
-      // Replace with the id that `npx wrangler d1 create virtual-aquarium` prints.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      // An identifier, not a secret: access needs your Cloudflare login or API token.
+      "database_id": "fbbbcc67-90fd-4263-8188-0100c48c3000",
       "migrations_dir": "migrations"
     }
   ]
