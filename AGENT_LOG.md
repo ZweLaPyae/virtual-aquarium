@@ -92,6 +92,12 @@ What was given to the AI agent (Claude Code), how the output was checked and wha
 
 **Chosen by the agent:** a third attempt at Version 2 as a planted home tank, built to compete with Version 1 on an indoor feel.
 
+## Version 2 preferred, then tidied
+
+**My verdict:** Version 2 is now the one I like more.
+
+**Chosen by the agent:** driftwood drawn as forking branches in front of the plants, lower plants on narrow screens, and a filter and heater drawn as solid objects.
+
 ## My checks
 
 _To fill in: what I tried myself, what I found and what I changed._

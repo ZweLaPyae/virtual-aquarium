@@ -79,6 +79,15 @@ describe("drawing", () => {
     expect(home(0)).not.toEqual(tankWater(0));
   });
 
+  it("leaves open water above the plants on a phone-sized tank", () => {
+    setTankSize(tankFor(375, 812));
+    const grid = home(0);
+    for (let y = 24; y < ROWS * 0.4; y++) { // below the filter current
+      for (let x = 10; x < COLS / 2; x++) expect(grid[y]![x]!.water).toBe(true);
+    }
+    setTankSize(BASE);
+  });
+
   it("keeps the equipment and plants moving", () => {
     expect(home(0)).not.toEqual(home(0.7));
   });

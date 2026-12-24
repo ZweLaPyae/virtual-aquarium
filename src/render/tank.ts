@@ -36,7 +36,8 @@ export function tankScene(grid: Grid, seed: number, seconds: number): void {
   const rand = seeded(seed);
   const floor = ROWS - SAND - 1;
   const count = (n: number) => Math.max(1, Math.round((n * COLS) / BASE.cols));
-  const tall = Math.max(10, ROWS * 0.5);
+  // Held down by the width too, so plants do not fill a narrow phone screen.
+  const tall = Math.max(10, Math.min(ROWS * 0.46, COLS * 0.4));
   /** A spot along the tank, leaving the middle more open for swimming. */
   const side = (i: number) => {
     const t = rand() * 0.32;
@@ -74,30 +75,6 @@ export function tankScene(grid: Grid, seed: number, seconds: number): void {
     }
   }
 
-  // Driftwood: a thick forked trunk with moss on its upper side.
-  const limb = (x: number, y: number, angle: number, length: number, width: number) => {
-    for (let s = 0; s < length; s++) {
-      const bend = angle + Math.sin(s * 0.18 + x) * 0.25;
-      const bx = x + Math.sin(bend) * s;
-      const by = y - Math.cos(bend) * s * 0.7;
-      const w = Math.max(1, Math.round(width * (1 - s / length / 1.4)));
-      for (let t = 0; t < w; t++) {
-        const bark = (s + t * 3) % 9 === 0 ? 2 : 0;
-        put(grid, bx, by + t, tone(4 + (t / w) * 4 + bark, 32, 40));
-        put(grid, bx + 1, by + t, tone(4 + (t / w) * 4 + bark, 32, 40));
-      }
-      if ((s * 7) % 5 < 2 && s > 3) {
-        put(grid, bx, by - 1, tone(4 + (s % 3), 96, 58));
-        if (s % 4 === 0) put(grid, bx + 1, by - 2, tone(3, 90, 60));
-      }
-    }
-  };
-  const root = COLS * (0.3 + rand() * 0.12);
-  const reach = Math.min(COLS * 0.3, tall);
-  limb(root, floor - 4, -0.9, reach * 0.8, 7);
-  limb(root, floor - 4, 0.75, reach, 9);
-  limb(root + reach * 0.35, floor - reach * 0.25, 0.15, reach * 0.55, 5);
-
   // Broad-leaf plants: rosettes of pointed leaves with a pale midrib.
   for (let i = count(5); i > 0; i--) {
     const x = side(i);
@@ -116,6 +93,8 @@ export function tankScene(grid: Grid, seed: number, seconds: number): void {
       }
     }
   }
+
+  driftwood(grid, COLS * (0.36 + rand() * 0.1), floor - 1, Math.min(COLS * 0.3, ROWS * 0.36));
 
   // Stones with lit tops and dark seams.
   for (let i = count(5); i > 0; i--) {
@@ -153,6 +132,57 @@ export function tankScene(grid: Grid, seed: number, seconds: number): void {
   equipment(grid, seconds);
 }
 
+/** A root with forking branches, standing in front of the back plants. */
+function driftwood(grid: Grid, x: number, y: number, reach: number): void {
+  const wood = new Map<string, { x: number; y: number; d: number }>();
+  /** A tapering branch; returns the point 55% along it, where the next one forks. */
+  const limb = (fromX: number, fromY: number, angle: number, length: number, width: number) => {
+    let px = fromX;
+    let py = fromY;
+    let fork = { x: px, y: py };
+    for (let s = 0; s < length; s++) {
+      const t = s / length;
+      const lean = angle + Math.sin(s * 0.2 + angle * 5) * 0.28;
+      px += Math.sin(lean);
+      py -= Math.cos(lean) * 0.8;
+      const r = Math.max(0.5, (width / 2) * (1 - t * 0.85));
+      for (let dy = -Math.floor(r); dy <= Math.floor(r); dy++) {
+        for (let dx = -Math.floor(r); dx <= Math.floor(r); dx++) {
+          if (dx * dx + dy * dy > r * r + 0.5) continue;
+          const col = Math.round(px + dx);
+          const row = Math.round(py + dy);
+          // Lit from above, with streaks of bark along the grain.
+          wood.set(`${col},${row}`, { x: col, y: row, d: 5 + (dy / r) * 2 + ((s + dx * 3) % 7 === 0 ? 2 : 0) });
+        }
+      }
+      if (s === Math.floor(length * 0.55)) fork = { x: px, y: py };
+    }
+    return fork;
+  };
+
+  // A short thick stump, then thin branches spread wide enough to see water between them.
+  const stump = limb(x, y, 0.1, reach * 0.3, 8);
+  const left = limb(stump.x, stump.y, -1.25, reach * 1.05, 4.5);
+  const right = limb(stump.x, stump.y, 1.15, reach * 1.2, 4.5);
+  const trunk = limb(stump.x, stump.y, -0.2, reach * 1.1, 4.5);
+  limb(left.x, left.y, -0.45, reach * 0.55, 2.5);
+  limb(right.x, right.y, 0.35, reach * 0.7, 2.5);
+  limb(trunk.x, trunk.y, 0.55, reach * 0.55, 2);
+
+  // Clear water around the wood, so its outline stands out from the leaves behind.
+  for (const cell of wood.values()) {
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [2, 0], [-2, 0], [0, -2]] as const) {
+      if (!wood.has(`${cell.x + dx},${cell.y + dy}`)) put(grid, cell.x + dx, cell.y + dy, { d: 4, hue: 176, sat: 45, water: true });
+    }
+  }
+  for (const cell of wood.values()) {
+    const top = !wood.has(`${cell.x},${cell.y - 1}`);
+    const moss = top && Math.sin(cell.x * 0.45) > 0.25;
+    put(grid, cell.x, cell.y, moss ? tone(3 + (cell.x % 3), 96, 60) : tone(cell.d, 30, 44));
+    if (moss && cell.x % 2 === 0) put(grid, cell.x, cell.y - 1, tone(3, 90, 62));
+  }
+}
+
 /** Waterline, filter outlet, heater and air stone. */
 function equipment(grid: Grid, seconds: number): void {
   const floor = ROWS - SAND - 1;
@@ -163,28 +193,45 @@ function equipment(grid: Grid, seconds: number): void {
     put(grid, x, y, tone(Math.sin(x * 0.4 + seconds * 2) > 0.6 ? 0 : 2, 180, 40));
   }
 
-  // Filter: an intake pipe on the right and a spout pushing water across.
-  const pipe = COLS - 6;
-  const depth = Math.round(ROWS * 0.55);
+  // Filter: a canister on the right wall with a slotted intake pipe and a spout.
+  const pipe = COLS - 7;
+  const depth = Math.round(ROWS * 0.5);
+  const metal = (x: number, y: number, d: number) => put(grid, x, y, tone(d, 210, 14));
   for (let y = 0; y < depth; y++) {
-    for (let w = 0; w < 2; w++) put(grid, pipe + w, y, tone(y > depth - 7 && y % 2 ? 9 : 5 + w * 2, 215, 10));
+    const slot = y > depth - 9 && y % 2 === 0;
+    metal(pipe, y, 7);
+    metal(pipe + 1, y, slot ? 9 : 3);
+    metal(pipe + 2, y, 7);
   }
-  for (let x = 0; x < 6; x++) for (let w = 0; w < 2; w++) put(grid, pipe - x, 10 + w, tone(5 + w * 2, 215, 10));
+  for (let y = 6; y < 17; y++) {
+    for (let x = 1; x < 6; x++) metal(pipe + x, y, y === 6 || y === 16 || x === 5 ? 8 : 4);
+  }
+  put(grid, pipe + 3, 8, tone(1, 140, 80));
+  for (let x = 1; x < 8; x++) {
+    metal(pipe - x, 9, 3);
+    metal(pipe - x, 10, 5);
+    metal(pipe - x, 11, 8);
+  }
+
   for (let i = 0; i < 26; i++) {
     const travel = (seconds * 16 + i * 1.7) % 30;
     const y = 10 + (i % 3) + (travel / 30) ** 2 * 7 + Math.sin(travel * 0.6 + i) * 0.6;
-    put(grid, pipe - 6 - travel, y, tone(1 + travel / 10, 185, 45));
+    put(grid, pipe - 8 - travel, y, tone(1 + travel / 10, 185, 45));
   }
 
-  // Heater: a glass tube on the left with its amber pilot light.
+  // Heater: a capped glass tube on the left, with a red element and a pilot light.
   const top = Math.round(ROWS * 0.3);
-  const bottom = Math.round(ROWS * 0.62);
+  const bottom = Math.round(ROWS * 0.6);
   for (let y = top; y < bottom; y++) {
-    const cap = y < top + 3 || y > bottom - 3;
-    put(grid, 2, y, tone(cap ? 8 : 4, 210, 12));
-    put(grid, 3, y, cap ? tone(9, 210, 12) : tone(y % 3 === 0 ? 3 : 6, 12, 55));
+    const cap = y < top + 4 || y > bottom - 4;
+    for (let x = 3; x < 8; x++) {
+      const edge = x === 3 || x === 7;
+      put(grid, x, y, cap ? tone(edge ? 9 : 7, 210, 14) : edge ? tone(3, 190, 25) : tone(x === 5 && y % 2 === 0 ? 4 : 7, 8, 70));
+    }
+    // Suction cups holding it to the glass.
+    if (y === top + 6 || y === bottom - 7) for (const x of [1, 2]) put(grid, x, y, tone(5, 210, 14));
   }
-  put(grid, 2, top - 1, tone(Math.sin(seconds * 1.2) > 0 ? 1 : 5, 36, 90));
+  put(grid, 5, top + 1, tone(Math.sin(seconds * 1.2) > 0 ? 0 : 5, 36, 95));
 
   // Air stone: a steady column of bubbles that widens as it rises.
   const stone = Math.round(COLS * 0.86);
