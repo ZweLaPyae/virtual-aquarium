@@ -11,7 +11,7 @@ A calm virtual aquarium where everything is drawn with digits. The colour says w
 - Day, night or system (your clock) theme
 - Two designs to compare, switched with the button beside the title:
   - **Version 1** (default): deep water, gold accents, patterned fish and a reef
-  - **Version 2:** an ink painting on paper, with reeds, lily pads, hills and a red sun or a pale moon
+  - **Version 2:** a planted tank in a room, with a lamp, glass edges, driftwood, plants, a filter, a heater and an air stone, and blue moonlight at night
 - In both, fish bend as they swim and turn smoothly, and food leaves ripples
 - Random decorations, and a theme and water that darken at night (your own clock)
 

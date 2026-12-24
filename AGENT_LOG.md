@@ -86,6 +86,12 @@ What was given to the AI agent (Claude Code), how the output was checked and wha
 
 **Fix:** the button now names the design on screen, premium is Version 1 everywhere, and Version 2 was redesigned as an ink painting so that it competes with Version 1 without copying it.
 
+## Choosing the direction: an indoor tank
+
+**My verdict:** Version 1 beat the ink painting, because the project is an indoor aquarium and the painting worked against that. The faint fish at the back of Version 1 made it feel like the ocean, so they were removed.
+
+**Chosen by the agent:** a third attempt at Version 2 as a planted home tank, built to compete with Version 1 on an indoor feel.
+
 ## My checks
 
 _To fill in: what I tried myself, what I found and what I changed._
