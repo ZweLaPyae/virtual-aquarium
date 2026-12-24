@@ -62,6 +62,22 @@ What was given to the AI agent (Claude Code), how the output was checked and wha
 
 **Delegated:** lit and patterned fish, a reef with kelp, coral, anemones and dunes, and an animated icon switch for the theme.
 
+## A red pipeline after a good deploy
+
+**What happened:** after the rename, the deploy worked but the "site is up" step failed.
+
+**Cause:** the agent's check retried only on network errors. It most likely read the old page, still being served for a moment, and gave up when the new title was missing.
+
+**How it was caught:** the failed run on GitHub, then fetching the live page, which already showed the new title.
+
+**Fix:** keep asking until the new page is served.
+
+## Improvements chosen by the agent
+
+**My request:** come up with improvements to version 2 so I can compare.
+
+**Chosen by the agent:** bodies that bend as fish swim, smooth turning, light moving on the sand, faint distant fish for depth, and ripples where food lands.
+
 ## My checks
 
 _To fill in: what I tried myself, what I found and what I changed._
