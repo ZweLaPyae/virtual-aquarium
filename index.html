@@ -36,6 +36,7 @@
         <h2 id="actions-title">Actions</h2>
         <button id="close-actions" type="button" aria-label="Close">✕</button>
       </header>
+      <div id="account"></div>
       <button id="feed" type="button">Feed the fish</button>
       <form id="add">
         <select id="species" aria-label="Species"></select>
@@ -52,7 +53,10 @@
       </label>
       <p id="message" role="status"></p>
       <ul id="fish-list"></ul>
-      <p class="note">This early version does not save yet. Reloading the page starts a new tank.</p>
+      <section id="visit" hidden>
+        <h3>Visit a tank</h3>
+        <ul id="tank-list"></ul>
+      </section>
     </dialog>
     <script type="module" src="/src/main.ts"></script>
   </body>

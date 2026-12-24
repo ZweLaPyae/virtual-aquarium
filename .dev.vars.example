@@ -1,0 +1,4 @@
+# Copy to .dev.vars for local development. .dev.vars is never committed.
+APP_ORIGIN=http://localhost:5173
+# Lets you sign in at /auth/dev?name=Alice on localhost, without GitHub or Google.
+DEV_LOGIN=1

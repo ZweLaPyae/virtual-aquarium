@@ -5,6 +5,8 @@ import "@fontsource/cormorant-garamond/700.css";
 import "@fontsource/manrope/500.css";
 import "@fontsource/manrope/700.css";
 import "@fontsource/jetbrains-mono/600.css";
+import { type Mode, showAccount } from "./account";
+import { type Me, type Tank, deleteFish, getMe, getMyTank, getTank, postFeed, postFish } from "./net/client";
 import { type Ripple, RIPPLE_SECONDS, caustics, drawRipples, reef, sparkles } from "./render/deluxe";
 import { tankScene, tankWater } from "./render/tank";
 import { fit, font, forget, paint, setLook } from "./render/canvas";
@@ -97,7 +99,7 @@ const bodies = new Map<number, Body>();
 let pellets: Pellet[] = [];
 let ripples: Ripple[] = [];
 
-// Three starter fish, one of each size.
+// Three starter fish, one of each size, for anyone not signed in.
 let fish: Fish[] = [
   { id: 1, name: "Mango", species: "goldfish", bornAt: now - 8 * DAY, lastFedAt: now },
   { id: 2, name: "Blue", species: "neon", bornAt: now - 3 * DAY, lastFedAt: now },
@@ -109,7 +111,48 @@ for (const [key, { label }] of Object.entries(SPECIES)) speciesSelect.add(new Op
 
 const say = (text: string) => ($("message").textContent = text);
 
+let mode: Mode = "guest";
+let me: Me | null = null;
+const visiting = new URLSearchParams(location.search).get("tank");
+
+/** Takes the server's fish and clock, so the device's clock cannot change anything. */
+function use(tank: Tank): void {
+  fish = tank.fish;
+  offset = tank.now - Date.now();
+  now = tank.now;
+}
+
+/** Applies a saved change, or says that it did not reach the server. */
+function saved(tank: Tank | null): boolean {
+  if (tank) use(tank);
+  else say("Could not save. Check your connection.");
+  return !!tank;
+}
+
+const loadTank = () => (mode === "visit" ? getTank(visiting!) : getMyTank());
+
+async function connect(): Promise<void> {
+  me = await getMe();
+  mode = visiting ? "visit" : me?.user ? "own" : "guest";
+  let owner = "";
+  if (mode !== "guest") {
+    fish = []; // never show the practice fish as someone's saved tank
+    bodies.clear();
+    const tank = await loadTank();
+    if (tank) {
+      use(tank);
+      owner = tank.owner.name;
+    } else say("That tank could not be loaded.");
+    setInterval(async () => {
+      const fresh = await loadTank();
+      if (fresh) use(fresh);
+    }, 30_000);
+  }
+  showAccount(mode, me, owner);
+}
+
 function drop(x: number, y = 0): void {
+  if (mode === "visit") return;
   if (pellets.length >= MAX_FISH * 2) return;
   pellets.push({ x, y, rest: 0 });
   ripples.push({ x, y, age: 0 });
@@ -119,6 +162,7 @@ $("feed").addEventListener("click", () => {
   const alive = fish.filter((f) => health(f, now) !== "dead").length;
   if (!alive) return say("There is no one to feed.");
   for (let i = 0; i < alive; i++) drop(4 + rand() * (COLS - 8));
+  if (mode === "own") postFeed().then(saved);
   dialog.close(); // so the fish can be watched eating
 });
 
@@ -130,14 +174,26 @@ canvas.addEventListener("click", (event) => {
 $("add").addEventListener("submit", (event) => {
   event.preventDefault();
   const name = $<HTMLInputElement>("name");
-  const next = addFish(fish, speciesSelect.value as Species, name.value, now);
+  const species = speciesSelect.value as Species;
+  const next = addFish(fish, species, name.value, now);
+  if (next && mode === "own") {
+    postFish(species, name.value).then((tank) => {
+      if (!saved(tank)) return;
+      name.value = "";
+      say("Welcome to the tank.");
+    });
+    return;
+  }
   if (!next) return say(`The tank is full (${MAX_FISH} fish).`);
   fish = next;
   name.value = "";
   say("Welcome to the tank.");
 });
 
-if (new URLSearchParams(location.search).has("debug")) $("speed-box").hidden = false;
+// Speeding up time is a development tool, so the live site does not offer it.
+if (["localhost", "127.0.0.1"].includes(location.hostname) && new URLSearchParams(location.search).has("debug")) {
+  $("speed-box").hidden = false;
+}
 $<HTMLSelectElement>("speed").addEventListener("change", (event) => {
   speed = Number((event.target as HTMLSelectElement).value);
 });
@@ -145,7 +201,7 @@ $<HTMLSelectElement>("speed").addEventListener("change", (event) => {
 let listed = "";
 function renderList(): void {
   // Rebuild only on change, so buttons do not vanish while being clicked.
-  const signature = fish.map((f) => `${f.id}:${stage(f, now)}:${health(f, now)}`).join();
+  const signature = mode + fish.map((f) => `${f.id}:${f.name}:${stage(f, now)}:${health(f, now)}`).join();
   if (signature === listed) return;
   listed = signature;
   $("fish-list").replaceChildren(
@@ -157,11 +213,12 @@ function renderList(): void {
       const text = document.createElement("span");
       text.textContent = `${f.name} · ${SPECIES[f.species].label} · ${stage(f, now)} · ${health(f, now)}`;
       item.append(swatch, text);
-      if (health(f, now) === "dead") {
+      if (health(f, now) === "dead" && mode !== "visit") {
         const remove = document.createElement("button");
         remove.textContent = "Remove";
         remove.addEventListener("click", () => {
-          fish = removeDead(fish, f.id, now);
+          if (mode === "own") deleteFish(f.id).then(saved);
+          else fish = removeDead(fish, f.id, now);
           bodies.delete(f.id);
         });
         item.append(remove);
@@ -176,8 +233,8 @@ let last = performance.now();
 function frame(time: number): void {
   const dt = Math.min(0.1, Math.max(0, (time - last) / 1000));
   last = time;
-  now = speed === 1 ? Date.now() + offset : now + dt * 1000 * speed;
-  if (speed !== 1) offset = now - Date.now();
+  now = speed === 1 || mode !== "guest" ? Date.now() + offset : now + dt * 1000 * speed;
+  if (speed !== 1 && mode === "guest") offset = now - Date.now();
 
   pellets = sinkPellets(pellets, dt);
   ripples = ripples.map((r) => ({ ...r, age: r.age + dt })).filter((r) => r.age < RIPPLE_SECONDS);
@@ -206,6 +263,7 @@ function frame(time: number): void {
     const eaten = swim(body, f, width, height, pellets, now, dt, rand);
     if (eaten < 0) return f;
     pellets.splice(eaten, 1);
+    if (mode === "own") postFeed(f.id).then(saved);
     return feed(f, now);
   });
 
@@ -219,3 +277,4 @@ function frame(time: number): void {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+connect();

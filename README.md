@@ -13,9 +13,9 @@ A calm virtual aquarium where everything is drawn with digits. The colour says w
   - **Version 1** (default): deep water, gold accents, patterned fish and a reef
   - **Version 2:** a planted tank in a room, with a lamp, glass edges, driftwood, plants, a filter, a heater and an air stone, and blue moonlight at night
 - In both, fish bend as they swim and turn smoothly, and food leaves ripples
-- Random decorations, and a theme and water that darken at night (your own clock)
-
-The tank is not saved yet, so reloading starts a new one.
+- Sign in with GitHub or Google to save one tank of your own
+- Visit other people's tanks; only the owner can feed or change a tank
+- Without signing in you get a practice tank that is not saved
 
 ## Run it
 
@@ -23,10 +23,12 @@ Needs Node 22.12 or newer.
 
 ```bash
 npm install
-npm run dev
+cp .dev.vars.example .dev.vars
+npm run dev:api   # server and local database
+npm run dev       # page, in a second terminal
 ```
 
-Open the address it prints. Add `?debug` to the address to speed up time for testing.
+Open http://localhost:5173. To sign in locally without GitHub or Google, open `/auth/dev?name=Alice`. On localhost, add `?debug` to speed up time in the practice tank.
 
 ## Check it
 
@@ -38,6 +40,23 @@ npm test
 ## CI/CD
 
 GitHub Actions (`.github/workflows/ci-cd.yml`) type-checks, tests and builds every push and pull request. A push to `main` also deploys to Cloudflare Workers and checks that the site responds. It needs the repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+
+## Going live with accounts
+
+1. Create the database with `npx wrangler d1 create virtual-aquarium`, and put the printed id in `wrangler.jsonc`.
+2. Add the **D1: Edit** permission to the Cloudflare API token used by GitHub Actions.
+3. Register a GitHub OAuth app with the callback `<site address>/auth/github/callback`.
+4. Register a Google OAuth web client with the redirect `<site address>/auth/google/callback`.
+5. Store the keys with `npx wrangler secret put NAME`, for `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
+
+A provider without keys is simply not offered. Never set `DEV_LOGIN` on the live site.
+
+## Security
+
+- The server's clock decides hunger, sickness and death.
+- Changes apply only to the signed-in user's tank; no request names another tank to change.
+- Changes are accepted only from the site's own pages.
+- Sessions are stored as hashes. No passwords or email addresses are kept.
 
 ## How it was built
 

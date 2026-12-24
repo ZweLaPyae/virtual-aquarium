@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:api": "node -e \"require('fs').mkdirSync('dist',{recursive:true})\" && wrangler d1 migrations apply virtual-aquarium --local && wrangler dev",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "build": "vite build",

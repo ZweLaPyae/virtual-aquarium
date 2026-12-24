@@ -241,6 +241,13 @@ li { display: flex; gap: 8px; align-items: center; padding: 4px 0; }
 [data-version="2"] .corner #open-actions, [data-version="2"] #feed { background: var(--accent); color: var(--on-accent); }
 [data-version="2"] li { border-bottom: 1px solid var(--line); padding: 8px 0; }
 
+/* Account and visiting, in the pop-up. */
+#account { display: grid; gap: 8px; margin-bottom: 12px; }
+#account p { margin: 0; font-size: 0.85rem; }
+#account a, #tank-list a { color: inherit; display: inline-block; min-height: 32px; line-height: 32px; }
+#visit h3 { margin: 16px 0 4px; font-size: 1rem; }
+[hidden] { display: none !important; }
+
 @media (prefers-reduced-motion: reduce) {
   dialog[open] { animation: none; }
   .thumb, .theme svg, .corner button { transition: none; }

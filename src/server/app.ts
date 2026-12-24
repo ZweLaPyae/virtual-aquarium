@@ -1,0 +1,50 @@
+/** Routes requests. The server's clock is the only one that counts. */
+import { appOrigin, configured, currentUser, handleAuth, signOut } from "./auth";
+import type { Env } from "./db";
+import { feedFish, insertFish, isSpecies, listFish, listTanks, removeDeadFish } from "./tanks";
+
+const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { "cache-control": "no-store" } });
+const fail = (status: number, error: string) => json({ error }, status);
+
+export async function handle(request: Request, env: Env, now = Date.now()): Promise<Response> {
+  const { pathname } = new URL(request.url);
+  if (pathname.startsWith("/auth/") && pathname !== "/auth/logout") return handleAuth(request, env, now);
+  if (!pathname.startsWith("/api/") && pathname !== "/auth/logout") return env.ASSETS.fetch(request);
+
+  const method = request.method;
+  // Changes are accepted only from our own pages.
+  if (method !== "GET" && request.headers.get("origin") !== appOrigin(request, env)) return fail(403, "Wrong origin");
+  if (pathname === "/auth/logout" && method === "POST") return signOut(request, env.DB, appOrigin(request, env));
+
+  const user = await currentUser(request, env.DB, now);
+  if (pathname === "/api/me" && method === "GET") return json({ user, providers: configured(env), now });
+  if (pathname === "/api/tanks" && method === "GET") return json({ tanks: await listTanks(env.DB) });
+
+  const visit = pathname.match(/^\/api\/tanks\/([\w-]+)$/);
+  if (visit && method === "GET") {
+    const owner = await env.DB.prepare("SELECT id, name FROM users WHERE id = ?").bind(visit[1]).first<{ id: string; name: string }>();
+    return owner ? json({ owner, fish: await listFish(env.DB, owner.id), now }) : fail(404, "No such tank");
+  }
+
+  if (!pathname.startsWith("/api/tank/") && pathname !== "/api/tank") return fail(404, "Not found");
+  if (!user) return fail(401, "Sign in first");
+  const tank = async () => json({ owner: user, fish: await listFish(env.DB, user.id), now });
+  const body = method === "POST" ? (((await request.json().catch(() => null)) as Record<string, unknown> | null) ?? {}) : {};
+
+  if (pathname === "/api/tank" && method === "GET") return tank();
+  if (pathname === "/api/tank/feed" && method === "POST") {
+    if (body.fishId !== undefined && !Number.isInteger(body.fishId)) return fail(400, "Bad fish id");
+    await feedFish(env.DB, user.id, now, body.fishId as number | undefined);
+    return tank();
+  }
+  if (pathname === "/api/tank/fish" && method === "POST") {
+    if (!isSpecies(body.species)) return fail(400, "Unknown species");
+    const added = await insertFish(env.DB, user.id, body.species, typeof body.name === "string" ? body.name : "", now);
+    return added ? tank() : fail(409, "The tank is full");
+  }
+  const remove = pathname.match(/^\/api\/tank\/fish\/(\d+)$/);
+  if (remove && method === "DELETE") {
+    return (await removeDeadFish(env.DB, user.id, Number(remove[1]), now)) ? tank() : fail(409, "Only dead fish can be removed");
+  }
+  return fail(404, "Not found");
+}

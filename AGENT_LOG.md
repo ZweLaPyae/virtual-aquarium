@@ -98,6 +98,16 @@ What was given to the AI agent (Claude Code), how the output was checked and wha
 
 **Chosen by the agent:** driftwood drawn as forking branches in front of the plants, lower plants on narrow screens, and a filter and heater drawn as solid objects.
 
+## Phase 2: accounts, saving and visiting
+
+**My direction:** start phase 2; decide between the two designs later, after feedback from peers.
+
+**Delegated:** database, GitHub and Google sign-in, saving, visiting, server-checked rules and permission tests.
+
+**Choices made by the agent, to review:** fish names and display names are visible to everyone; Google sign-in shows the first name only; a local-only test sign-in that needs both a setting and a localhost address.
+
+**Agent's checks:** type check, 73 tests, and a local run with two users: saving, reloading and visiting. Real GitHub and Google sign-in are untested until the keys exist.
+
 ## My checks
 
 _To fill in: what I tried myself, what I found and what I changed._

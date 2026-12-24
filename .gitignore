@@ -160,3 +160,5 @@ vite.config.ts.timestamp-*
 .wrangler/
 .claude/
 dist/
+
+.dev.vars
