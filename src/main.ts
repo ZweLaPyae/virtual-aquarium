@@ -5,7 +5,7 @@ import "@fontsource/cormorant-garamond/700.css";
 import "@fontsource/manrope/500.css";
 import "@fontsource/manrope/700.css";
 import "@fontsource/jetbrains-mono/600.css";
-import { reef, sparkles } from "./render/deluxe";
+import { type Ripple, RIPPLE_SECONDS, caustics, distantSchool, drawRipples, reef, sparkles } from "./render/deluxe";
 import { fit, font, forget, paint, setLook } from "./render/canvas";
 import { type Grid, decorate, drawBubbles, drawFish, drawPellets, spriteSize, water } from "./render/compose";
 import { DAY, type Fish, MAX_FISH, SPECIES, type Species, addFish, feed, health, removeDead, stage } from "./sim/fish";
@@ -89,6 +89,7 @@ const seed = Math.floor(Math.random() * 2 ** 32);
 const rand = Math.random;
 const bodies = new Map<number, Body>();
 let pellets: Pellet[] = [];
+let ripples: Ripple[] = [];
 
 // Three starter fish, one of each size.
 let fish: Fish[] = [
@@ -103,7 +104,9 @@ for (const [key, { label }] of Object.entries(SPECIES)) speciesSelect.add(new Op
 const say = (text: string) => ($("message").textContent = text);
 
 function drop(x: number, y = 0): void {
-  if (pellets.length < MAX_FISH * 2) pellets.push({ x, y, rest: 0 });
+  if (pellets.length >= MAX_FISH * 2) return;
+  pellets.push({ x, y, rest: 0 });
+  ripples.push({ x, y, age: 0 });
 }
 
 $("feed").addEventListener("click", () => {
@@ -174,6 +177,7 @@ function frame(time: number): void {
   if (speed !== 1) offset = now - Date.now();
 
   pellets = sinkPellets(pellets, dt);
+  ripples = ripples.map((r) => ({ ...r, age: r.age + dt })).filter((r) => r.age < RIPPLE_SECONDS);
   const clock = new Date(now);
   const dark = darkFor(theme, clock.getHours() + clock.getMinutes() / 60);
   const seconds = time / 1000;
@@ -183,8 +187,10 @@ function frame(time: number): void {
   }
   const grid = still.map((row) => row.slice());
   if (version === 2) {
+    distantSchool(grid, seed, seconds);
     sparkles(grid, seed, seconds);
     reef(grid, seed, seconds);
+    caustics(grid, seconds);
   } else {
     decorate(grid, seed, seconds);
   }
@@ -200,6 +206,7 @@ function frame(time: number): void {
     return feed(f, now);
   });
 
+  if (version === 2) drawRipples(grid, ripples);
   drawPellets(grid, pellets);
   for (const f of fish) drawFish(grid, f, bodies.get(f.id)!, now, version);
   paint(ctx, grid, dark);

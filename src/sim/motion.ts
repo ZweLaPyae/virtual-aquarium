@@ -41,6 +41,8 @@ export interface Body {
   pace: number;
   /** Counts tail beats. */
   beat: number;
+  /** -1 facing left to 1 facing right; passes through 0 while turning. */
+  facing: number;
 }
 
 export type Mood = "rest" | "cruise" | "dart";
@@ -85,10 +87,12 @@ const SINK = 4;
 const FULL_SECONDS = 60;
 
 export function newBody(rand: () => number): Body {
+  const vx = rand() < 0.5 ? -1 : 1;
   return {
     x: 8 + rand() * Math.max(0, COLS - 36),
     y: 4 + rand() * Math.max(0, ROWS - 30),
-    vx: rand() < 0.5 ? -1 : 1,
+    vx,
+    facing: vx,
     vy: rand() - 0.5,
     full: 0,
     mood: "cruise",
@@ -124,6 +128,7 @@ export function swim(
 ): number {
   const state = health(fish, now);
   body.full = Math.max(0, body.full - dt);
+  body.facing += (Math.sign(body.vx || body.facing) - body.facing) * Math.min(1, dt * 7);
   if (state === "dead") {
     // The tank may have shrunk, for example when a phone is rotated.
     body.x = Math.max(0, Math.min(body.x, COLS - width));

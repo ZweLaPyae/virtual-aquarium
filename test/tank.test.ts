@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { lightness } from "../src/render/canvas";
 import { decorate, drawFish, water } from "../src/render/compose";
-import { DELUXE, reef } from "../src/render/deluxe";
+import { DELUXE, caustics, drawRipples, reef } from "../src/render/deluxe";
 import { SPRITES } from "../src/render/sprites";
 import { DAY, type Fish } from "../src/sim/fish";
 import { BASE, COLS, type Pellet, ROWS, SAND, newBody, setTankSize, sinkPellets, swim, tankFor } from "../src/sim/motion";
@@ -135,6 +135,52 @@ describe("swimming moods", () => {
     }
     expect(slowest).toBeLessThan(0.3);
     expect(fastest).toBeGreaterThan(2);
+  });
+});
+
+describe("version 2 motion and light", () => {
+  const cells = (facing: number, beat: number) => {
+    const grid = water(0, 0);
+    drawFish(grid, fish, { ...newBody(seeded(1)), x: 20, y: 20, vx: 1, facing, beat }, 0, 2);
+    const at: [number, number][] = [];
+    grid.forEach((row, y) => row.forEach((c, x) => !c.water && at.push([x, y])));
+    return at;
+  };
+  const widthOf = (at: [number, number][]) => Math.max(...at.map((p) => p[0])) - Math.min(...at.map((p) => p[0]));
+
+  it("squeezes a fish while it turns", () => {
+    expect(widthOf(cells(0, 0))).toBeLessThan(widthOf(cells(1, 0)) / 2);
+  });
+
+  it("bends the body as the tail beats", () => {
+    expect(cells(1, 0.3)).not.toEqual(cells(1, 0.9));
+  });
+
+  it("turns a fish round over a few frames", () => {
+    const body = { ...newBody(seeded(1)), vx: -1, facing: 1, mood: "rest" as const, timer: 99 };
+    swim(body, fish, 8, 5, [], 0, 0.05, seeded(1));
+    expect(body.facing).toBeGreaterThan(0);
+    for (let i = 0; i < 40; i++) swim(body, fish, 8, 5, [], 0, 0.05, seeded(1));
+    expect(body.facing).toBeLessThan(-0.9);
+  });
+
+  it("casts moving light on the sand and nowhere else", () => {
+    const plain = water(0, 0);
+    reef(plain, 42, 0);
+    const lit = plain.map((row) => row.slice());
+    caustics(lit, 1);
+    const changed = plain.flatMap((row, y) => row.filter((c, x) => c !== lit[y]![x]));
+    expect(changed.length).toBeGreaterThan(0);
+    expect(changed.every((c) => c.hue === 40)).toBe(true);
+  });
+
+  it("spreads a ripple outwards", () => {
+    const reach = (age: number) => {
+      const grid = water(0, 0);
+      drawRipples(grid, [{ x: 40, y: 20, age }]);
+      return Math.max(...grid[20]!.map((c, x) => (c.water ? 0 : x)));
+    };
+    expect(reach(0.5)).toBeGreaterThan(reach(0.1));
   });
 });
 

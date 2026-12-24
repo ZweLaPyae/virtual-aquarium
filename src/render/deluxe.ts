@@ -179,3 +179,58 @@ export function sparkles(grid: Grid, seed: number, seconds: number): void {
     if (Math.sin(seconds * 1.5 + i * 1.7) > 0.3) put(grid, x, y, tone(2, i % 3 ? 190 : 48, 70));
   }
 }
+
+/** Small faint fish far behind the glass, which give the tank depth. */
+export function distantSchool(grid: Grid, seed: number, seconds: number): void {
+  const rand = seeded(seed + 29);
+  const shape = ["#..##.", ".#####", "#..##."];
+  const span = COLS + 40;
+  for (let school = 0; school < 2; school++) {
+    const speed = 1.5 + rand() * 2;
+    const direction = school % 2 ? -1 : 1;
+    const top = ROWS * (0.12 + rand() * 0.45);
+    const start = rand() * span;
+    for (let i = 0; i < 6; i++) {
+      const travelled = (((start + seconds * speed + i * 7 + rand() * 4) % span) + span) % span;
+      const x = direction > 0 ? travelled - 20 : COLS + 20 - travelled;
+      const y = top + rand() * 12 + Math.sin(seconds * 0.8 + i) * 1.2;
+      shape.forEach((line, dy) => {
+        [...line].forEach((char, dx) => {
+          if (char !== "#") return;
+          put(grid, x + (direction > 0 ? dx : line.length - 1 - dx), y + dy, { d: 4, hue: 200, sat: 40, far: true });
+        });
+      });
+    }
+  }
+}
+
+/** Moving patches of light on the sand, as cast by ripples on the surface. */
+export function caustics(grid: Grid, seconds: number): void {
+  for (let y = Math.max(0, ROWS - SAND - 3); y < ROWS; y++) {
+    grid[y]?.forEach((cell, x) => {
+      if (cell.hue !== 40) return; // sand only
+      const wave = Math.sin(x * 0.21 + seconds * 0.9 + Math.sin(y * 0.8 + seconds * 0.5) * 2) + Math.sin(x * 0.12 - seconds * 0.6);
+      if (wave > 1.25) grid[y]![x] = { ...cell, d: Math.max(0, cell.d - 2) };
+    });
+  }
+}
+
+export interface Ripple {
+  x: number;
+  y: number;
+  /** Seconds since the food touched the water. */
+  age: number;
+}
+export const RIPPLE_SECONDS = 0.9;
+
+/** Rings that spread and fade where food lands. */
+export function drawRipples(grid: Grid, ripples: readonly Ripple[]): void {
+  for (const { x, y, age } of ripples) {
+    const radius = 1 + age * 9;
+    const points = Math.ceil(radius * 6);
+    for (let i = 0; i < points; i++) {
+      const angle = (i / points) * Math.PI * 2;
+      put(grid, x + Math.cos(angle) * radius, y + Math.sin(angle) * radius * 0.6, tone(age < 0.45 ? 1 : 4, 190, 60));
+    }
+  }
+}

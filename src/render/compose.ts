@@ -12,6 +12,8 @@ export interface Cell {
   sat: number;
   /** Water is painted much dimmer than everything else at night. */
   water?: boolean;
+  /** Something in the distance, painted faintly (version 2). */
+  far?: boolean;
 }
 
 export type Grid = Cell[][];
@@ -144,7 +146,8 @@ export function drawFish(grid: Grid, fish: Fish, body: Body, now: number, versio
   const state = health(fish, now);
   const dead = state === "dead";
   // The tail beats faster the faster the fish swims.
-  const frame = dead ? 0 : Math.floor(body.beat) % 2;
+  // Version 2 bends the whole body instead of swapping between two tail frames.
+  const frame = dead || version === 2 ? 0 : Math.floor(body.beat) % 2;
   const size = stage(fish, now);
   const { hue } = SPECIES[fish.species];
   // Version 1 has one colour per fish; version 2 brings its own colours per cell.
@@ -156,14 +159,24 @@ export function drawFish(grid: Grid, fish: Fish, body: Body, now: number, versio
         );
   if (dead) rows = [...rows].reverse(); // belly up
 
+  const width = rows[0]?.length ?? 0;
+  const smooth = version === 2 && !dead;
+  // Turning squeezes the fish to a sliver and opens it out the other way.
+  const squeeze = smooth ? Math.max(0.2, Math.abs(body.facing)) : 1;
+  const forward = smooth ? body.facing >= 0 : body.vx >= 0;
+  const middle = (width - 1) / 2;
+  // A wave runs from nose to tail, growing towards the tail.
+  const bend = (dx: number) =>
+    smooth ? Math.round(Math.sin(body.beat * 2.6 + (dx / width) * 5) * (1 - dx / width) ** 2 * Math.max(1, width / 14)) : 0;
+
   rows.forEach((line, dy) => {
     line.forEach((cell, dx) => {
       if (!cell) return;
       // A weak fish pales, but never below 3, so it stays visible against night water.
       const d = version === 2 && state === "healthy" ? cell.d : Math.max(3, clamp(cell.d - FADE[state]));
       const sat = dead ? 0 : state === "sick" ? Math.round(cell.sat * 0.45) : cell.sat;
-      const col = body.vx >= 0 ? dx : line.length - 1 - dx;
-      put(grid, Math.round(body.x) + col, Math.round(body.y) + dy, { d, hue: cell.hue, sat });
+      const col = Math.round(middle + (dx - middle) * squeeze * (forward ? 1 : -1));
+      put(grid, Math.round(body.x) + col, Math.round(body.y) + dy + bend(dx), { d, hue: cell.hue, sat });
     });
   });
 }

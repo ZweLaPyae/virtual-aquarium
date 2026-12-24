@@ -43,6 +43,9 @@ export function setLook(version: Version): void {
  * slightly from highlight to shadow, like light on scales.
  */
 export function premium(cell: Cell, dark: number): { h: number; s: number; l: number; a: number } {
+  if (cell.far) {
+    return { h: cell.hue, s: cell.sat, l: mix(40, 72, dark), a: mix(0.35, 0.3, dark) };
+  }
   if (cell.water) {
     return { h: 198, s: mix(55, 60, dark), l: mix(52, 74, dark) - cell.d * 4, a: mix(0.3, 0.2, dark) };
   }
@@ -88,7 +91,7 @@ function tile(cell: Cell, dark: number): HTMLCanvasElement {
     // No backdrop here: the page's gradient shows through.
     const { h, s, l, a } = premium(cell, dark);
     ctx.fillStyle = `hsl(${h} ${s}% ${l}% / ${a})`;
-    if (!cell.water && dark > 0.5) {
+    if (!cell.water && !cell.far && dark > 0.5) {
       ctx.shadowColor = `hsl(${h} ${s}% ${l}% / 0.8)`;
       ctx.shadowBlur = cellW * 0.6;
     }
@@ -108,7 +111,7 @@ export function paint(ctx: CanvasRenderingContext2D, grid: Grid, dark: number): 
     const top = Math.round(y * cellH);
     const height = Math.round((y + 1) * cellH) - top;
     row.forEach((cell, x) => {
-      const key = ((cell.hue * 101 + cell.sat) * 10 + cell.d) * 2 + (cell.water ? 1 : 0);
+      const key = ((cell.hue * 101 + cell.sat) * 10 + cell.d) * 3 + (cell.water ? 1 : cell.far ? 2 : 0);
       const at = y * row.length + x;
       if (shown[at] === key) return;
       shown[at] = key;
