@@ -1,16 +1,21 @@
-import "@fontsource/dm-mono/500.css";
-import "@fontsource/quicksand/500.css";
-import "@fontsource/quicksand/700.css";
+import "@fontsource/shippori-mincho/latin-500.css";
+import "@fontsource/shippori-mincho/latin-700.css";
+import "@fontsource/courier-prime/latin-700.css";
 import "@fontsource/cormorant-garamond/700.css";
 import "@fontsource/manrope/500.css";
 import "@fontsource/manrope/700.css";
 import "@fontsource/jetbrains-mono/600.css";
 import { type Ripple, RIPPLE_SECONDS, caustics, distantSchool, drawRipples, reef, sparkles } from "./render/deluxe";
+import { inkScene, inkWater } from "./render/ink";
 import { fit, font, forget, paint, setLook } from "./render/canvas";
-import { type Grid, decorate, drawBubbles, drawFish, drawPellets, spriteSize, water } from "./render/compose";
+import { type Grid, drawBubbles, drawFish, drawPellets, spriteSize, water } from "./render/compose";
 import { DAY, type Fish, MAX_FISH, SPECIES, type Species, addFish, feed, health, removeDead, stage } from "./sim/fish";
 import { type Body, COLS, type Pellet, ROWS, newBody, setTankSize, tankFor, sinkPellets, swim } from "./sim/motion";
 import { type ThemeMode, type Version, darkFor, readTheme, readVersion } from "./sim/settings";
+
+// The water drifts slowly, so it is worked out a few times a second rather than every frame.
+let still: Grid = [];
+let stillAt = -1;
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const canvas = $<HTMLCanvasElement>("tank");
@@ -52,18 +57,19 @@ themeSwitch.addEventListener("change", (event) => {
 });
 showTheme();
 
-let version: Version = readVersion(load("version"));
+let version: Version = readVersion(load("design"));
 function showVersion(): void {
   const other = version === 1 ? 2 : 1;
   document.documentElement.dataset.version = String(version);
-  $("version").textContent = `Version ${other}`;
-  $("version").setAttribute("aria-label", `Switch to version ${other}`);
+  $("version").textContent = `Version ${version}`;
+  $("version").setAttribute("aria-label", `Version ${version} is showing. Switch to version ${other}`);
   setLook(version);
   document.fonts.load(font(version, 16)).then(forget);
 }
 $("version").addEventListener("click", () => {
   version = version === 1 ? 2 : 1;
-  save("version", String(version));
+  save("design", String(version));
+  stillAt = -1; // the two versions have different water
   showVersion();
 });
 showVersion();
@@ -165,9 +171,6 @@ function renderList(): void {
   );
 }
 
-// The water drifts slowly, so it is worked out a few times a second rather than every frame.
-let still: Grid = [];
-let stillAt = -1;
 
 let last = performance.now();
 function frame(time: number): void {
@@ -182,19 +185,19 @@ function frame(time: number): void {
   const dark = darkFor(theme, clock.getHours() + clock.getMinutes() / 60);
   const seconds = time / 1000;
   if (seconds - stillAt > 0.15 || still.length !== ROWS || still[0]?.length !== COLS) {
-    still = water(dark, seconds);
+    still = version === 1 ? water(dark, seconds) : inkWater(seconds);
     stillAt = seconds;
   }
   const grid = still.map((row) => row.slice());
-  if (version === 2) {
+  if (version === 1) {
     distantSchool(grid, seed, seconds);
     sparkles(grid, seed, seconds);
     reef(grid, seed, seconds);
     caustics(grid, seconds);
+    drawBubbles(grid, seed, seconds);
   } else {
-    decorate(grid, seed, seconds);
+    inkScene(grid, seed, seconds, dark >= 0.5);
   }
-  drawBubbles(grid, seed, seconds);
 
   fish = fish.map((f) => {
     const body = bodies.get(f.id) ?? newBody(rand);
@@ -206,7 +209,7 @@ function frame(time: number): void {
     return feed(f, now);
   });
 
-  if (version === 2) drawRipples(grid, ripples);
+  drawRipples(grid, ripples);
   drawPellets(grid, pellets);
   for (const f of fish) drawFish(grid, f, bodies.get(f.id)!, now, version);
   paint(ctx, grid, dark);

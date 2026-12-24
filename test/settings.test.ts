@@ -18,12 +18,12 @@ describe("theme choice", () => {
   it("falls back to defaults for missing or unknown saved values", () => {
     expect(readTheme(null)).toBe("system");
     expect(readTheme("purple")).toBe("system");
-    expect(readVersion(null)).toBe(2);
-    expect(readVersion("1")).toBe(1);
+    expect(readVersion(null)).toBe(1);
+    expect(readVersion("2")).toBe(2);
   });
 });
 
-describe("version 2 colours", () => {
+describe("version 1 colours", () => {
   it.each([0, 1])("keeps higher digits darker (darkness %i)", (dark) => {
     for (const water of [true, false]) {
       const light = (d: number) => premium({ d, hue: 200, sat: 60, water }, dark).l;

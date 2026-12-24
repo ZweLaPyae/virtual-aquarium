@@ -5,8 +5,8 @@ import type { Version } from "../sim/settings";
 
 /** Digit font for each version. */
 export const FONTS: Record<Version, string> = {
-  1: "500 {size}px 'DM Mono', ui-monospace, Consolas, monospace",
-  2: "600 {size}px 'JetBrains Mono', ui-monospace, Consolas, monospace",
+  1: "600 {size}px 'JetBrains Mono', ui-monospace, Consolas, monospace",
+  2: "700 {size}px 'Courier Prime', 'Courier New', monospace",
 };
 export const font = (version: Version, size: number) => FONTS[version].replace("{size}", String(size));
 
@@ -39,7 +39,7 @@ export function setLook(version: Version): void {
 }
 
 /**
- * Version 2 colours: faint water over a CSS gradient, and creatures whose hue turns
+ * Version 1 colours: faint water over a CSS gradient, and creatures whose hue turns
  * slightly from highlight to shadow, like light on scales.
  */
 export function premium(cell: Cell, dark: number): { h: number; s: number; l: number; a: number } {
@@ -58,6 +58,16 @@ export function premium(cell: Cell, dark: number): { h: number; s: number; l: nu
   };
 }
 
+/**
+ * Version 2 colours: ink on paper by day, pale ink on indigo by night. The digit sets
+ * how much pigment there is, and blank water is barely there.
+ */
+export function inkColor(cell: Cell, dark: number): { h: number; s: number; l: number; a: number } {
+  const l = mix(84, 94, dark) - cell.d * mix(7.6, 4.6, dark);
+  if (cell.water) return { h: cell.hue, s: cell.sat, l, a: (0.16 + cell.d * 0.13) * mix(1, 0.6, dark) };
+  return { h: cell.hue, s: cell.sat, l, a: cell.far ? mix(0.24, 0.22, dark) : 1 };
+}
+
 /** Redraws everything next time, for example once the font has loaded. */
 export function forget(): void {
   tiles.clear();
@@ -65,14 +75,6 @@ export function forget(): void {
 }
 
 const mix = (day: number, night: number, dark: number) => day + (night - day) * dark;
-
-/** Higher digits are always darker than lower ones, by day and by night. */
-export function lightness(cell: Cell, dark: number): number {
-  const day = 90 - cell.d * 7.5;
-  // Against a dark backdrop, water stays dim and everything else stays bright enough to see.
-  const night = cell.water ? 34 - cell.d * 3 : 90 - cell.d * 5;
-  return mix(day, night, dark);
-}
 
 function tile(cell: Cell, dark: number): HTMLCanvasElement {
   const canvas = document.createElement("canvas");
@@ -82,19 +84,12 @@ function tile(cell: Cell, dark: number): HTMLCanvasElement {
   ctx.font = font(look, fontSize);
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  if (look === 1) {
-    ctx.fillStyle = `hsl(205 ${mix(45, 55, dark)}% ${mix(96, 7, dark)}%)`;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.font = font(look, fontSize);
-    ctx.fillStyle = `hsl(${cell.hue} ${cell.sat}% ${lightness(cell, dark)}%)`;
-  } else {
-    // No backdrop here: the page's gradient shows through.
-    const { h, s, l, a } = premium(cell, dark);
-    ctx.fillStyle = `hsl(${h} ${s}% ${l}% / ${a})`;
-    if (!cell.water && !cell.far && dark > 0.5) {
-      ctx.shadowColor = `hsl(${h} ${s}% ${l}% / 0.8)`;
-      ctx.shadowBlur = cellW * 0.6;
-    }
+  // No backdrop: the page behind (deep water or paper) shows through.
+  const { h, s, l, a } = look === 1 ? premium(cell, dark) : inkColor(cell, dark);
+  ctx.fillStyle = `hsl(${h} ${s}% ${l}% / ${a})`;
+  if (look === 1 && !cell.water && !cell.far && dark > 0.5) {
+    ctx.shadowColor = `hsl(${h} ${s}% ${l}% / 0.8)`;
+    ctx.shadowBlur = cellW * 0.6;
   }
   ctx.fillText(String(cell.d), canvas.width / 2, canvas.height / 2);
   return canvas;
@@ -119,7 +114,7 @@ export function paint(ctx: CanvasRenderingContext2D, grid: Grid, dark: number): 
       if (!image) tiles.set(key, (image = tile(cell, step)));
       const left = Math.round(x * cellW);
       const width = Math.round((x + 1) * cellW) - left;
-      if (look === 2) ctx.clearRect(left, top, width, height);
+      ctx.clearRect(left, top, width, height);
       ctx.drawImage(image, left, top, width, height);
     });
   });

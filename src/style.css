@@ -124,8 +124,8 @@ li { display: flex; gap: 8px; align-items: center; padding: 4px 0; }
   }
 }
 
-/* ---- Version 2 ---- */
-:root[data-version="2"] {
+/* ---- Version 1: deep water and gold ---- */
+:root[data-version="1"] {
   --panel: rgb(255 255 255 / 0.55);
   --text: #0e2a3a;
   --field: rgb(255 255 255 / 0.7);
@@ -134,17 +134,17 @@ li { display: flex; gap: 8px; align-items: center; padding: 4px 0; }
   --on-accent: #241803;
   --backdrop: linear-gradient(180deg, #f7fbfa 0%, #dcf0f1 40%, #aed5e0 100%);
 }
-:root[data-version="2"][data-theme="dark"] {
+:root[data-version="1"][data-theme="dark"] {
   --panel: rgb(9 20 38 / 0.55);
   --text: #f3ead8;
   --field: rgb(255 255 255 / 0.06);
   --line: rgb(226 196 135 / 0.28);
   --backdrop: radial-gradient(ellipse at 50% -10%, #16466a 0%, #0a2039 38%, #050d1d 70%, #02060f 100%);
 }
-[data-version="2"] body { font-family: Manrope, system-ui, sans-serif; letter-spacing: 0.01em; }
-[data-version="2"] canvas { background: var(--backdrop); }
+[data-version="1"] body { font-family: Manrope, system-ui, sans-serif; letter-spacing: 0.01em; }
+[data-version="1"] canvas { background: var(--backdrop); }
 /* Soft light from above and darker edges. */
-[data-version="2"] body::after {
+[data-version="1"] body::after {
   content: "";
   position: fixed;
   inset: 0;
@@ -153,17 +153,72 @@ li { display: flex; gap: 8px; align-items: center; padding: 4px 0; }
     linear-gradient(105deg, transparent 18%, rgb(190 230 255 / 0.07) 26%, transparent 34%, transparent 55%, rgb(190 230 255 / 0.05) 66%, transparent 76%),
     radial-gradient(ellipse at center, transparent 55%, rgb(0 6 18 / 0.38) 100%);
 }
-[data-version="2"] h1, [data-version="2"] h2 { font-family: "Cormorant Garamond", Georgia, serif; font-weight: 700; letter-spacing: 0.04em; }
-[data-version="2"] h1 { font-size: 1.45rem; padding: 0 22px; }
-[data-version="2"] h2 { font-size: 1.7rem; }
-[data-version="2"] h1, [data-version="2"] .corner button, [data-version="2"] .theme, [data-version="2"] dialog {
+[data-version="1"] h1, [data-version="1"] h2 { font-family: "Cormorant Garamond", Georgia, serif; font-weight: 700; letter-spacing: 0.04em; }
+[data-version="1"] h1 { font-size: 1.45rem; padding: 0 22px; }
+[data-version="1"] h2 { font-size: 1.7rem; }
+[data-version="1"] h1, [data-version="1"] .corner button, [data-version="1"] .theme, [data-version="1"] dialog {
   backdrop-filter: blur(16px) saturate(1.3);
   box-shadow: 0 10px 34px rgb(0 8 24 / 0.28), inset 0 1px 0 rgb(255 255 255 / 0.12);
 }
-[data-version="2"] .corner button { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
-[data-version="2"] dialog { border-radius: 26px; padding: 22px 24px; }
+[data-version="1"] .corner button { font-size: 0.8rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+[data-version="1"] dialog { border-radius: 26px; padding: 22px 24px; }
+[data-version="1"] .corner #open-actions, [data-version="1"] #feed { background: var(--accent); color: var(--on-accent); }
+[data-version="1"] li { border-bottom: 1px solid var(--line); padding: 8px 0; }
+
+/* ---- Version 2: ink on paper ---- */
+:root[data-version="2"] {
+  --panel: #fbf6ea;
+  --text: #2a2420;
+  --field: #fffdf6;
+  --line: #2a2420;
+  --accent: #c73e2c;
+  --on-accent: #fff8ec;
+  --backdrop: #f3ecdb;
+  --grain: rgb(120 96 60 / 0.09);
+  --lift: rgb(42 36 32 / 0.22);
+}
+:root[data-version="2"][data-theme="dark"] {
+  --panel: #1d2745;
+  --text: #efe7d2;
+  --field: #252f52;
+  --line: #d8cdb0;
+  --accent: #e0604a;
+  --backdrop: #141d38;
+  --grain: rgb(255 244 214 / 0.05);
+  --lift: rgb(0 0 0 / 0.45);
+}
+[data-version="2"] body { font-family: "Shippori Mincho", Georgia, serif; }
+/* Paper fibre: two fine, offset dot patterns. */
+[data-version="2"] canvas {
+  background:
+    radial-gradient(var(--grain) 1px, transparent 1.6px) 0 0 / 7px 7px,
+    radial-gradient(var(--grain) 1px, transparent 1.6px) 3px 4px / 11px 13px,
+    var(--backdrop);
+}
+[data-version="2"] h1, [data-version="2"] .corner button, [data-version="2"] .theme, [data-version="2"] dialog,
+[data-version="2"] dialog button, [data-version="2"] dialog select, [data-version="2"] dialog input {
+  border: 1.5px solid var(--line);
+  border-radius: 14px 6px 16px 7px; /* uneven, as if drawn by hand */
+}
+[data-version="2"] h1, [data-version="2"] .corner button, [data-version="2"] .theme { box-shadow: 3px 3px 0 var(--lift); }
+[data-version="2"] .thumb { border-radius: 10px 5px 11px 5px; }
+[data-version="2"] h1 { display: flex; align-items: center; gap: 10px; font-weight: 700; padding: 0 8px 0 18px; }
+/* A red seal, as on a painting. */
+[data-version="2"] h1::after {
+  content: "\9B5A";
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 5px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 1rem;
+  transform: rotate(-4deg);
+}
 [data-version="2"] .corner #open-actions, [data-version="2"] #feed { background: var(--accent); color: var(--on-accent); }
-[data-version="2"] li { border-bottom: 1px solid var(--line); padding: 8px 0; }
+[data-version="2"] dialog { box-shadow: 6px 6px 0 var(--lift); }
+[data-version="2"] li { border-bottom: 1px dashed var(--line); padding: 8px 0; }
 
 @media (prefers-reduced-motion: reduce) {
   dialog[open] { animation: none; }

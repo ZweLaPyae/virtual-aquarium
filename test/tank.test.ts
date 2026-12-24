@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { lightness } from "../src/render/canvas";
-import { decorate, drawFish, water } from "../src/render/compose";
+import { inkColor } from "../src/render/canvas";
+import { inkScene, inkWater } from "../src/render/ink";
+import { drawFish, water } from "../src/render/compose";
 import { DELUXE, caustics, drawRipples, reef } from "../src/render/deluxe";
 import { SPRITES } from "../src/render/sprites";
 import { DAY, type Fish } from "../src/sim/fish";
@@ -48,7 +49,7 @@ describe("drawing", () => {
     }
   });
 
-  it("gives version 2 fish several colours in the same shape as version 1", () => {
+  it("gives premium fish several colours in the right shape", () => {
     for (const [species, stages] of Object.entries(DELUXE)) {
       const art = stages.adult[0];
       const mask = art.map((row) => row.map((c) => (c ? "#" : ".")).join(""));
@@ -67,12 +68,31 @@ describe("drawing", () => {
     expect(a).not.toEqual(water(0, 0));
   });
 
-  it("draws the same decorations for the same seed", () => {
-    const a = water(0, 0);
-    const b = water(0, 0);
-    decorate(a, 42, 0);
-    decorate(b, 42, 0);
+  it("paints the same ink scene for the same seed", () => {
+    const a = inkWater(0);
+    const b = inkWater(0);
+    inkScene(a, 42, 0, false);
+    inkScene(b, 42, 0, false);
     expect(a).toEqual(b);
+    expect(a).not.toEqual(inkWater(0));
+  });
+
+  it("paints a different sky at night", () => {
+    const sky = (night: boolean) => {
+      const grid = inkWater(0);
+      inkScene(grid, 42, 0, night);
+      return grid;
+    };
+    expect(sky(true)).not.toEqual(sky(false));
+  });
+
+  it("draws the two versions differently", () => {
+    const draw = (version: 1 | 2) => {
+      const grid = water(0, 0);
+      drawFish(grid, fish, newBody(seeded(1)), 0, version);
+      return grid;
+    };
+    expect(draw(1)).not.toEqual(draw(2));
   });
 
   it("draws a sick fish paler than a healthy one", () => {
@@ -80,7 +100,7 @@ describe("drawing", () => {
     const total = (lastFedAt: number) => {
       const grid = water(0, 0);
       drawFish(grid, { ...fish, lastFedAt }, { ...newBody(seeded(1)), x: 5, y: 5, vx: 1 }, 4 * DAY);
-      return grid.flat().filter((c) => c.hue === 165).reduce((sum, c) => sum + c.d, 0);
+      return grid.flat().filter((c) => !c.water).reduce((sum, c) => sum + c.d, 0);
     };
     expect(total(0)).toBeLessThan(total(4 * DAY));
   });
@@ -113,12 +133,16 @@ describe("screen-sized tank", () => {
   });
 });
 
-describe("colours", () => {
-  it.each([0, 1])("keeps higher digits darker (darkness %i)", (dark) => {
+describe("ink colours", () => {
+  it.each([0, 1])("gives higher digits more pigment (darkness %i)", (dark) => {
     for (const isWater of [true, false]) {
-      const shade = (d: number) => lightness({ d, hue: 0, sat: 0, water: isWater }, dark);
-      for (let d = 1; d <= 9; d++) expect(shade(d)).toBeLessThan(shade(d - 1));
+      const light = (d: number) => inkColor({ d, hue: 0, sat: 0, water: isWater }, dark).l;
+      for (let d = 1; d <= 9; d++) expect(light(d)).toBeLessThan(light(d - 1));
     }
+  });
+
+  it("leaves blank water nearly blank", () => {
+    expect(inkColor({ d: 0, hue: 212, sat: 35, water: true }, 0).a).toBeLessThan(0.2);
   });
 });
 
@@ -138,10 +162,10 @@ describe("swimming moods", () => {
   });
 });
 
-describe("version 2 motion and light", () => {
+describe("motion and light", () => {
   const cells = (facing: number, beat: number) => {
     const grid = water(0, 0);
-    drawFish(grid, fish, { ...newBody(seeded(1)), x: 20, y: 20, vx: 1, facing, beat }, 0, 2);
+    drawFish(grid, fish, { ...newBody(seeded(1)), x: 20, y: 20, vx: 1, facing, beat }, 0, 1);
     const at: [number, number][] = [];
     grid.forEach((row, y) => row.forEach((c, x) => !c.water && at.push([x, y])));
     return at;

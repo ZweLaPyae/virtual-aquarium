@@ -1,8 +1,9 @@
-import { type Fish, SPECIES, health, stage } from "../sim/fish";
+import { type Fish, health, stage } from "../sim/fish";
 import { type Body, COLS, type Pellet, ROWS, SAND, BASE } from "../sim/motion";
 import { seeded } from "../sim/random";
 import type { Version } from "../sim/settings";
 import { DELUXE } from "./deluxe";
+import { INK } from "./ink";
 import { SPRITES } from "./sprites";
 
 export interface Cell {
@@ -101,42 +102,6 @@ export function drawBubbles(grid: Grid, seed: number, seconds: number): void {
   }
 }
 
-/** Sand, plants and rocks, fixed for a given seed. */
-export function decorate(grid: Grid, seed: number, seconds: number): void {
-  const rand = seeded(seed);
-  for (let y = ROWS - SAND; y < ROWS; y++) {
-    for (let x = 0; x < COLS; x++) put(grid, x, y, { d: 3 + Math.floor(rand() * 3), hue: 42, sat: 55 });
-  }
-
-  const floor = ROWS - SAND - 1;
-  const plants = Math.round(((4 + Math.floor(rand() * 4)) * COLS) / BASE.cols);
-  for (let i = 0; i < plants; i++) {
-    const x = 4 + Math.floor(rand() * (COLS - 8));
-    const height = 8 + Math.floor(rand() * 18);
-    const hue = 100 + Math.floor(rand() * 60);
-    const stem = (h: number) => x + Math.round(Math.sin(seconds * 0.8 + h * 0.25 + x) * 2.5 * (h / height));
-    for (let h = 0; h < height; h++) {
-      const d = clamp(8 - (h * 4) / height);
-      put(grid, stem(h), floor - h, { d, hue, sat: 55 });
-      put(grid, stem(h) + 1, floor - h, { d, hue, sat: 55 });
-    }
-    // Rounded leaves, one side then the other.
-    for (let h = 4; h <= height; h += 4) {
-      const side = (h / 4) % 2 ? -1 : 1;
-      blob(grid, stem(h) + (side > 0 ? 3 : -2), floor - h, 2.6, 1.4, () => ({ d: clamp(7 - (h * 3) / height), hue, sat: 55 }));
-    }
-  }
-
-  const rocks = Math.max(1, Math.round(((2 + Math.floor(rand() * 3)) * COLS) / BASE.cols));
-  for (let i = 0; i < rocks; i++) {
-    const rx = 4 + Math.floor(rand() * 5);
-    const ry = 3 + Math.floor(rand() * 3);
-    const x = rx + Math.floor(rand() * Math.max(1, COLS - rx * 2));
-    // The lower half is hidden in the sand, which leaves a dome.
-    blob(grid, x, floor + 1, rx, ry, (r) => ({ d: clamp(7 - r * 3), hue: 230, sat: 8 }));
-  }
-}
-
 export function spriteSize(fish: Fish, now: number): { width: number; height: number } {
   const rows = SPRITES[fish.species][stage(fish, now)][0];
   return { width: rows[0]?.length ?? 0, height: rows.length };
@@ -146,21 +111,12 @@ export function drawFish(grid: Grid, fish: Fish, body: Body, now: number, versio
   const state = health(fish, now);
   const dead = state === "dead";
   // The tail beats faster the faster the fish swims.
-  // Version 2 bends the whole body instead of swapping between two tail frames.
-  const frame = dead || version === 2 ? 0 : Math.floor(body.beat) % 2;
   const size = stage(fish, now);
-  const { hue } = SPECIES[fish.species];
-  // Version 1 has one colour per fish; version 2 brings its own colours per cell.
-  let rows: readonly (readonly (Cell | null)[])[] =
-    version === 2
-      ? DELUXE[fish.species][size][frame as 0 | 1]
-      : SPRITES[fish.species][size][frame as 0 | 1].map((line) =>
-          [...line].map((char) => (char === "." ? null : { d: Number(char), hue, sat: 75 })),
-        );
+  let rows: readonly (readonly (Cell | null)[])[] = version === 1 ? DELUXE[fish.species][size][0] : INK[fish.species][size];
   if (dead) rows = [...rows].reverse(); // belly up
 
   const width = rows[0]?.length ?? 0;
-  const smooth = version === 2 && !dead;
+  const smooth = !dead;
   // Turning squeezes the fish to a sliver and opens it out the other way.
   const squeeze = smooth ? Math.max(0.2, Math.abs(body.facing)) : 1;
   const forward = smooth ? body.facing >= 0 : body.vx >= 0;
@@ -173,7 +129,7 @@ export function drawFish(grid: Grid, fish: Fish, body: Body, now: number, versio
     line.forEach((cell, dx) => {
       if (!cell) return;
       // A weak fish pales, but never below 3, so it stays visible against night water.
-      const d = version === 2 && state === "healthy" ? cell.d : Math.max(3, clamp(cell.d - FADE[state]));
+      const d = state === "healthy" ? cell.d : Math.max(Math.min(cell.d, 3), clamp(cell.d - FADE[state]));
       const sat = dead ? 0 : state === "sick" ? Math.round(cell.sat * 0.45) : cell.sat;
       const col = Math.round(middle + (dx - middle) * squeeze * (forward ? 1 : -1));
       put(grid, Math.round(body.x) + col, Math.round(body.y) + dy + bend(dx), { d, hue: cell.hue, sat });
