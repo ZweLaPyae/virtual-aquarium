@@ -42,4 +42,11 @@ jobs:
       - name: Check the site is up
         env:
           URL: ${{ steps.deploy.outputs.deployment-url }}
-        run: curl --fail --silent --show-error --retry 10 --retry-delay 6 --retry-all-errors "$URL" | grep -q "Virtual Aquarium"
+        # A new deployment takes a moment to reach every server, so keep asking until the new page is served.
+        run: |
+          for attempt in $(seq 1 20); do
+            if curl --fail --silent --show-error "$URL" | grep "Virtual Aquarium" > /dev/null; then exit 0; fi
+            echo "Attempt $attempt: the new page is not there yet"
+            sleep 6
+          done
+          exit 1
