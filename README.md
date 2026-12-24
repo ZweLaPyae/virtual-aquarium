@@ -7,12 +7,11 @@ A calm virtual aquarium where everything is drawn with digits. The colour says w
 - Up to 8 fish that grow from baby to young to adult
 - Feed with the button, or click the water to drop one pellet
 - Fish get hungry after 1 day without food, sick after 3 and die after 7
-- Full-screen tank; actions open in a pop-up from the Actions button
-- Day, night or system (your clock) theme
-- Two designs to compare, switched with the button beside the title:
-  - **Version 1** (default): deep water, gold accents, patterned fish and a reef
-  - **Version 2:** a planted tank in a room, with a lamp, glass edges, driftwood, plants, a filter, a heater and an air stone, and blue moonlight at night
-- In both, fish bend as they swim and turn smoothly, and food leaves ripples
+- Full-screen tank; feeding and fish open in a pop-up from the Actions button
+- A profile button (top left) shows whose tank you see and its type, with sign in or out, your visit link, other tanks and settings
+- Day, night or system (your clock) theme, in the profile's settings
+- A planted tank in a room, with a lamp, glass edges, driftwood, plants, a filter, a heater and an air stone, and blue moonlight at night
+- Fish bend as they swim and turn smoothly, and food leaves ripples
 - Sign in with GitHub or Google to save one tank of your own
 - Visit other people's tanks; only the owner can feed or change a tank
 - Without signing in you get a practice tank that is not saved

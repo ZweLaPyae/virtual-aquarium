@@ -13,7 +13,7 @@ import { fit, font, forget, paint, setLook } from "./render/canvas";
 import { type Grid, drawBubbles, drawFish, drawPellets, spriteSize, water } from "./render/compose";
 import { DAY, type Fish, MAX_FISH, SPECIES, type Species, addFish, feed, health, removeDead, stage } from "./sim/fish";
 import { type Body, COLS, type Pellet, ROWS, newBody, setTankSize, tankFor, sinkPellets, swim } from "./sim/motion";
-import { type ThemeMode, type Version, darkFor, readTheme, readVersion } from "./sim/settings";
+import { type ThemeMode, type Version, darkFor, readTheme } from "./sim/settings";
 
 // The water drifts slowly, so it is worked out a few times a second rather than every frame.
 let still: Grid = [];
@@ -59,33 +59,24 @@ themeSwitch.addEventListener("change", (event) => {
 });
 showTheme();
 
-let version: Version = readVersion(load("design"));
-function showVersion(): void {
-  const other = version === 1 ? 2 : 1;
-  document.documentElement.dataset.version = String(version);
-  $("version").textContent = `Version ${version}`;
-  $("version").setAttribute("aria-label", `Version ${version} is showing. Switch to version ${other}`);
-  setLook(version);
-  document.fonts.load(font(version, 16)).then(forget);
-}
-$("version").addEventListener("click", () => {
-  version = version === 1 ? 2 : 1;
-  save("design", String(version));
-  stillAt = -1; // the two versions have different water
-  showVersion();
-});
-showVersion();
+// 2 is the fish tank. 1 is the ocean-style aquarium, kept for later as a second kind of tank.
+const version = 2 as Version;
+setLook(version);
+document.fonts.load(font(version, 16)).then(forget);
 
-const dialog = $<HTMLDialogElement>("actions");
-$("open-actions").addEventListener("click", () => {
-  say("");
-  dialog.showModal();
-});
-$("close-actions").addEventListener("click", () => dialog.close());
-// A click on the dimmed backdrop lands on the dialog element itself.
-dialog.addEventListener("click", (event) => {
-  if (event.target === dialog) dialog.close();
-});
+// The profile and actions pop-ups.
+for (const dialog of document.querySelectorAll("dialog")) {
+  $(`open-${dialog.id}`).addEventListener("click", () => {
+    say("");
+    dialog.showModal();
+  });
+  dialog.querySelector(".close")!.addEventListener("click", () => dialog.close());
+  // A click on the dimmed backdrop lands on the dialog element itself.
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog) dialog.close();
+  });
+}
+const actions = $<HTMLDialogElement>("actions");
 
 // Simulated time can run faster than real time, for testing only (?debug in the address).
 let now = Date.now();
@@ -163,7 +154,7 @@ $("feed").addEventListener("click", () => {
   if (!alive) return say("There is no one to feed.");
   for (let i = 0; i < alive; i++) drop(4 + rand() * (COLS - 8));
   if (mode === "own") postFeed().then(saved);
-  dialog.close(); // so the fish can be watched eating
+  actions.close(); // so the fish can be watched eating
 });
 
 canvas.addEventListener("click", (event) => {

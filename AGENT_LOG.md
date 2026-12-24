@@ -108,6 +108,14 @@ What was given to the AI agent (Claude Code), how the output was checked and wha
 
 **Agent's checks:** type check, 73 tests, and a local run with two users: saving, reloading and visiting. Real GitHub and Google sign-in are untested until the keys exist.
 
+## One tank design and a profile menu
+
+**My verdict:** keep the home tank as the only design; keep the ocean-style one in the code as a possible "Aquarium" type. The title should become a profile with my name, the tank type, settings and sign in or out.
+
+**Chosen by the agent:** theme moved into the profile settings, sharing and visiting moved there from Actions, and an initial letter instead of a profile picture so that nothing more is stored.
+
+**Agent's checks:** type check, 73 tests, and a local run on desktop and phone sizes: signed in, visiting and signed out.
+
 ## My checks
 
-_To fill in: what I tried myself, what I found and what I changed._
+On the live site I signed in with GitHub, added a fish and saw it after a refresh, and opened my visit link in a private window, where I could watch but not feed. All worked. Testing with a second account needs Google sign-in.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { premium } from "../src/render/canvas";
-import { darkFor, readTheme, readVersion } from "../src/sim/settings";
+import { darkFor, readTheme } from "../src/sim/settings";
 
 describe("theme choice", () => {
   it("holds day or night whatever the time", () => {
@@ -18,8 +18,6 @@ describe("theme choice", () => {
   it("falls back to defaults for missing or unknown saved values", () => {
     expect(readTheme(null)).toBe("system");
     expect(readTheme("purple")).toBe("system");
-    expect(readVersion(null)).toBe(1);
-    expect(readVersion("2")).toBe(2);
   });
 });
 

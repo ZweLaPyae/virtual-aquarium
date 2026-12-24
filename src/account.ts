@@ -1,4 +1,4 @@
-/** The account part of the pop-up: sign in or out, share a visit link and visit others. */
+/** The profile: who is signed in, sign in or out, share a visit link and visit others. */
 import { type Me, getTanks, logout } from "./net/client";
 
 /** "guest" plays without saving, "own" is your saved tank, "visit" only watches. */
@@ -9,11 +9,22 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 const link = (href: string, text: string) => Object.assign(document.createElement("a"), { href, textContent: text });
 const line = (text: string) => Object.assign(document.createElement("p"), { textContent: text });
 
+/** The chip in the corner: whose tank is on screen and what kind it is. */
+function showChip(name: string, type: string): void {
+  $("who-name").textContent = name;
+  $("who-type").textContent = type;
+  $("avatar").textContent = name.slice(0, 1).toUpperCase();
+  $("open-profile").setAttribute("aria-label", `${name}, ${type}. Open profile and settings`);
+}
+
 export function showAccount(mode: Mode, me: Me | null, owner: string): void {
   const parts: HTMLElement[] = [];
+  const session: HTMLElement[] = [];
   if (mode === "visit") {
-    parts.push(line(`You are watching ${owner}'s tank.`), link("/", "Back to my tank"));
+    showChip(owner || "Unknown", "Tank · visiting");
+    parts.push(line(`You are watching ${owner || "someone"}'s tank.`), link("/", "Back to my tank"));
   } else if (me?.user) {
+    showChip(me.user.name, "Tank");
     const share = Object.assign(document.createElement("button"), { type: "button", textContent: "Copy visit link" });
     share.addEventListener("click", async () => {
       const url = `${location.origin}/?tank=${me.user!.id}`;
@@ -24,20 +35,30 @@ export function showAccount(mode: Mode, me: Me | null, owner: string): void {
         share.replaceWith(link(url, url));
       }
     });
+    parts.push(line(`Signed in as ${me.user.name}. Your tank is saved.`), share);
+  } else if (me?.providers.length) {
+    showChip("Guest", "Tank · sign in");
+    parts.push(line("This is a practice tank. Sign in to save your own."));
+    for (const p of me.providers) {
+      const signIn = link(`/auth/${p}`, `Sign in with ${p === "github" ? "GitHub" : "Google"}`);
+      signIn.className = "button";
+      parts.push(signIn);
+    }
+    parts.push(line("We keep your display name and your fish. Others can see both. No email or password is stored."));
+  } else {
+    showChip("Guest", "Tank");
+    parts.push(line("This is a practice tank and is not saved."));
+  }
+  if (me?.user) {
     const out = Object.assign(document.createElement("button"), { type: "button", textContent: "Sign out" });
     out.addEventListener("click", async () => {
       await logout();
       location.assign("/");
     });
-    parts.push(line(`Signed in as ${me.user.name}. Your tank is saved.`), share, out);
-  } else if (me?.providers.length) {
-    parts.push(line("This is a practice tank. Sign in to save your own."));
-    for (const p of me.providers) parts.push(link(`/auth/${p}`, `Sign in with ${p === "github" ? "GitHub" : "Google"}`));
-    parts.push(line("We keep your display name and your fish. Others can see both. No email or password is stored."));
-  } else {
-    parts.push(line("This is a practice tank and is not saved."));
+    session.push(out);
   }
   $("account").replaceChildren(...parts);
+  $("session").replaceChildren(...session);
   $("feed").hidden = $("add").hidden = mode === "visit";
 
   if (me) {

@@ -11,4 +11,3 @@ export function darkFor(mode: ThemeMode, hour: number): number {
 }
 
 export const readTheme = (value: string | null): ThemeMode => (value === "day" || value === "night" ? value : "system");
-export const readVersion = (value: string | null): Version => (value === "2" ? 2 : 1);
