@@ -1,5 +1,5 @@
 /** Routes requests. The server's clock is the only one that counts. */
-import { appOrigin, configured, currentUser, handleAuth, signOut } from "./auth";
+import { appOrigin, cleanName, configured, currentUser, handleAuth, rename, signOut } from "./auth";
 import type { Env } from "./db";
 import { feedFish, insertFish, isSpecies, listFish, listTanks, removeDeadFish } from "./tanks";
 
@@ -24,6 +24,15 @@ export async function handle(request: Request, env: Env, now = Date.now()): Prom
   if (visit && method === "GET") {
     const owner = await env.DB.prepare("SELECT id, name FROM users WHERE id = ?").bind(visit[1]).first<{ id: string; name: string }>();
     return owner ? json({ owner, fish: await listFish(env.DB, owner.id), now }) : fail(404, "No such tank");
+  }
+
+  if (pathname === "/api/me/name" && method === "POST") {
+    if (!user) return fail(401, "Sign in first");
+    const sent = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+    const name = cleanName(sent?.name);
+    if (!name) return fail(400, "Enter a name");
+    await rename(env.DB, user.id, name);
+    return json({ name });
   }
 
   if (!pathname.startsWith("/api/tank/") && pathname !== "/api/tank") return fail(404, "Not found");

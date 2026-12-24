@@ -13,6 +13,7 @@ A calm virtual aquarium where everything is drawn with digits. The colour says w
 - A planted tank in a room, with a lamp, glass edges, driftwood, plants, a filter, a heater and an air stone, and blue moonlight at night
 - Fish bend as they swim and turn smoothly, and food leaves ripples
 - Sign in with GitHub or Google to save one tank of your own
+- Choose the display name others see, in the profile's settings
 - Visit other people's tanks; only the owner can feed or change a tank
 - Without signing in you get a practice tank that is not saved
 

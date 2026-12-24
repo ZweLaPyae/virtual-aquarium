@@ -236,6 +236,9 @@ li { display: flex; gap: 8px; align-items: center; padding: 4px 0; }
 /* Account and visiting, in the pop-up. */
 #account { display: grid; gap: 8px; }
 #session { display: grid; }
+#rename { margin-bottom: 12px; }
+#rename > * { grid-column: 1 / -1; }
+#rename-status:empty { display: none; }
 #session:empty { display: none; }
 #account a.button { display: block; text-align: center; min-height: 44px; line-height: 42px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); font-weight: 700; text-decoration: none; }
 #account p { margin: 0; font-size: 0.85rem; }

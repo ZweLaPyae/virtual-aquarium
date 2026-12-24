@@ -116,6 +116,16 @@ What was given to the AI agent (Claude Code), how the output was checked and wha
 
 **Agent's checks:** type check, 73 tests, and a local run on desktop and phone sizes: signed in, visiting and signed out.
 
+## Choosing a display name
+
+**What I noticed:** my Google sign-in showed my full name to every visitor, although the app asks only for a first name.
+
+**Cause:** my Google account holds the whole name in its first-name field.
+
+**Fix:** a display name setting. The server trims it, removes hidden characters and limits it to 32, and only its owner can change it.
+
+**Agent's checks:** type check, 81 tests, and a local run: saving, reloading and a phone-size layout.
+
 ## My checks
 
 On the live site I signed in with GitHub, added a fish and saw it after a refresh, and opened my visit link in a private window, where I could watch but not feed. All worked. Testing with a second account needs Google sign-in.

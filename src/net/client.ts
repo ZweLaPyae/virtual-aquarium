@@ -32,4 +32,5 @@ export const getTanks = () => call<{ tanks: { id: string; owner: string; fish: n
 export const postFeed = (fishId?: number) => call<Tank>("/api/tank/feed", "POST", { fishId });
 export const postFish = (species: Species, name: string) => call<Tank>("/api/tank/fish", "POST", { species, name });
 export const deleteFish = (id: number) => call<Tank>(`/api/tank/fish/${id}`, "DELETE");
+export const postName = (name: string) => call<{ name: string }>("/api/me/name", "POST", { name });
 export const logout = () => call("/auth/logout", "POST");

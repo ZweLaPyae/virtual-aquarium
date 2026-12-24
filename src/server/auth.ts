@@ -97,6 +97,20 @@ async function signIn(db: Db, provider: string, profile: Profile, now: number, o
   });
 }
 
+export const NAME_MAX = 32;
+
+/** A chosen display name made safe to show to others, or "" if nothing is left of it. */
+export function cleanName(value: unknown): string {
+  if (typeof value !== "string") return "";
+  // Control characters and text-direction overrides could disguise a name.
+  const plain = value.replace(/\s+/g, " ").replace(/[\p{Cc}\u200B\u202A-\u202E\u2066-\u2069]/gu, "");
+  return [...plain.trim()].slice(0, NAME_MAX).join("").trim();
+}
+
+export async function rename(db: Db, userId: string, name: string): Promise<void> {
+  await db.prepare("UPDATE users SET name = ? WHERE id = ?").bind(name, userId).run();
+}
+
 export async function signOut(request: Request, db: Db, origin: string): Promise<Response> {
   const token = readCookie(request, "session");
   if (token) await db.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(await hash(token)).run();

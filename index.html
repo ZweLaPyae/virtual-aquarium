@@ -31,6 +31,12 @@
       </section>
       <section>
         <h3>Settings</h3>
+        <form id="rename" hidden>
+          <label for="display-name">Display name (others see this)</label>
+          <input id="display-name" maxlength="32" required autocomplete="off" />
+          <button type="submit">Save name</button>
+          <p id="rename-status" class="note" role="status"></p>
+        </form>
         <div class="setting">
           <span>Theme</span>
           <div id="theme" class="theme" role="radiogroup" aria-label="Theme" data-mode="system">

@@ -97,6 +97,42 @@ describe("permissions", () => {
   });
 });
 
+describe("display name", () => {
+  const setName = (cookie: string | undefined, name: unknown, more: Options = {}) =>
+    call("/api/me/name", { method: "POST", cookie, body: { name }, ...more });
+
+  it("is what visitors see, and is kept at the next sign-in", async () => {
+    const cookie = await signIn("alice");
+    expect((await setName(cookie, "  Reef   Keeper ")).status).toBe(200);
+    const again = await signIn("alice");
+    const { owner } = await myTank(again);
+    expect(owner.name).toBe("Reef Keeper");
+    expect((await read(await call(`/api/tanks/${owner.id}`))).owner.name).toBe("Reef Keeper");
+  });
+
+  it("drops hidden characters and stops at 32", async () => {
+    const cookie = await signIn("alice");
+    await setName(cookie, "a\u202Eb\u0000" + "\u{1F420}".repeat(40));
+    expect((await myTank(cookie)).owner.name).toBe("ab" + "\u{1F420}".repeat(30));
+  });
+
+  it.each(["", "   ", "\u200B", 5, null])("refuses the name %j", async (name) => {
+    const cookie = await signIn("alice");
+    expect((await setName(cookie, name)).status).toBe(400);
+    expect((await myTank(cookie)).owner.name).toBe("alice");
+  });
+
+  it("can only be changed by its owner, from this site", async () => {
+    const alice = await signIn("alice");
+    const bob = await signIn("bob");
+    const aliceId = (await myTank(alice)).owner.id;
+    await call("/api/me/name", { method: "POST", cookie: bob, body: { name: "Changed", userId: aliceId } });
+    expect((await myTank(alice)).owner.name).toBe("alice");
+    expect((await setName(undefined, "x")).status).toBe(401);
+    expect((await setName(alice, "x", { origin: "https://evil.example" })).status).toBe(403);
+  });
+});
+
 describe("server-checked rules", () => {
   it("uses the server's clock, whatever the request says", async () => {
     const cookie = await signIn("alice");

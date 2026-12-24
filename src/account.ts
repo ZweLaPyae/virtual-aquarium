@@ -1,5 +1,5 @@
 /** The profile: who is signed in, sign in or out, share a visit link and visit others. */
-import { type Me, getTanks, logout } from "./net/client";
+import { type Me, getTanks, logout, postName } from "./net/client";
 
 /** "guest" plays without saving, "own" is your saved tank, "visit" only watches. */
 export type Mode = "guest" | "own" | "visit";
@@ -57,6 +57,23 @@ export function showAccount(mode: Mode, me: Me | null, owner: string): void {
     });
     session.push(out);
   }
+  // Signed-in people choose what others see.
+  const form = $<HTMLFormElement>("rename");
+  const field = $<HTMLInputElement>("display-name");
+  form.hidden = !me?.user;
+  field.value = me?.user?.name ?? "";
+  $("rename-status").textContent = "";
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    const result = await postName(field.value);
+    if (!result) {
+      $("rename-status").textContent = "Could not save that name.";
+      return;
+    }
+    me!.user!.name = result.name;
+    showAccount(mode, me, mode === "own" ? result.name : owner);
+    $("rename-status").textContent = "Saved.";
+  };
   $("account").replaceChildren(...parts);
   $("session").replaceChildren(...session);
   $("feed").hidden = $("add").hidden = mode === "visit";
