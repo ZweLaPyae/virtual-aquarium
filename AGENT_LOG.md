@@ -126,6 +126,12 @@ What was given to the AI agent (Claude Code), how the output was checked and wha
 
 **Agent's checks:** type check, 81 tests, and a local run: saving, reloading and a phone-size layout.
 
+## A welcome on the first visit
+
+**My direction:** the landing is the first impression, so ask whether to sign in or be a guest, and remember it.
+
+**Chosen by the agent:** visit links skip the question, and signing out asks again.
+
 ## My checks
 
 On the live site I signed in with GitHub, added a fish and saw it after a refresh, and opened my visit link in a private window, where I could watch but not feed. All worked. Testing with a second account needs Google sign-in.

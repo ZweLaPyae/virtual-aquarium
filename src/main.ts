@@ -5,7 +5,7 @@ import "@fontsource/cormorant-garamond/700.css";
 import "@fontsource/manrope/500.css";
 import "@fontsource/manrope/700.css";
 import "@fontsource/jetbrains-mono/600.css";
-import { type Mode, showAccount } from "./account";
+import { type Mode, showAccount, showWelcome } from "./account";
 import { type Me, type Tank, deleteFish, getMe, getMyTank, getTank, postFeed, postFish } from "./net/client";
 import { type Ripple, RIPPLE_SECONDS, caustics, drawRipples, reef, sparkles } from "./render/deluxe";
 import { tankScene, tankWater } from "./render/tank";
@@ -65,7 +65,7 @@ setLook(version);
 document.fonts.load(font(version, 16)).then(forget);
 
 // The profile and actions pop-ups.
-for (const dialog of document.querySelectorAll("dialog")) {
+for (const dialog of document.querySelectorAll<HTMLDialogElement>("#profile, #actions")) {
   $(`open-${dialog.id}`).addEventListener("click", () => {
     say("");
     dialog.showModal();
@@ -140,6 +140,7 @@ async function connect(): Promise<void> {
     }, 30_000);
   }
   showAccount(mode, me, owner);
+  showWelcome(me, !!visiting);
 }
 
 function drop(x: number, y = 0): void {

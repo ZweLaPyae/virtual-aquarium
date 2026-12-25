@@ -17,6 +17,39 @@ function showChip(name: string, type: string): void {
   $("open-profile").setAttribute("aria-label", `${name}, ${type}. Open profile and settings`);
 }
 
+/** The sign-in links, one for each provider the server offers. */
+const signInLinks = (me: Me) =>
+  me.providers.map((p) =>
+    Object.assign(link(`/auth/${p}`, `Sign in with ${p === "github" ? "GitHub" : "Google"}`), { className: "button" }),
+  );
+
+/**
+ * Asks a first-time visitor to sign in or carry on as a guest. A signed-in person is
+ * remembered by their session, and a guest by a note in this browser.
+ */
+export function showWelcome(me: Me | null, visiting: boolean): void {
+  try {
+    // Forgotten on sign-in, so that signing out asks again.
+    if (me?.user) return localStorage.removeItem("guest");
+    if (localStorage.getItem("guest")) return;
+  } catch {
+    // Storage is blocked, so the question is asked on every visit.
+  }
+  // Nothing to ask without sign-in, and someone following a visit link came to watch.
+  if (!me?.providers.length || visiting) return;
+  const dialog = $<HTMLDialogElement>("welcome");
+  $("welcome-sign-in").replaceChildren(...signInLinks(me));
+  $("guest").onclick = () => {
+    try {
+      localStorage.setItem("guest", "1");
+    } catch {
+      // Asked again next time.
+    }
+    dialog.close();
+  };
+  dialog.showModal();
+}
+
 export function showAccount(mode: Mode, me: Me | null, owner: string): void {
   const parts: HTMLElement[] = [];
   const session: HTMLElement[] = [];
@@ -39,11 +72,7 @@ export function showAccount(mode: Mode, me: Me | null, owner: string): void {
   } else if (me?.providers.length) {
     showChip("Guest", "Tank · sign in");
     parts.push(line("This is a practice tank. Sign in to save your own."));
-    for (const p of me.providers) {
-      const signIn = link(`/auth/${p}`, `Sign in with ${p === "github" ? "GitHub" : "Google"}`);
-      signIn.className = "button";
-      parts.push(signIn);
-    }
+    parts.push(...signInLinks(me));
     parts.push(line("We keep your display name and your fish. Others can see both. No email or password is stored."));
   } else {
     showChip("Guest", "Tank");

@@ -15,6 +15,7 @@ A calm virtual aquarium where everything is drawn with digits. The colour says w
 - Sign in with GitHub or Google to save one tank of your own
 - Choose the display name others see, in the profile's settings
 - Visit other people's tanks; only the owner can feed or change a tank
+- A first visit asks you to sign in or continue as a guest, and later visits remember the choice
 - Without signing in you get a practice tank that is not saved
 
 ## Run it

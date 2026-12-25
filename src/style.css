@@ -237,10 +237,16 @@ li { display: flex; gap: 8px; align-items: center; padding: 4px 0; }
 #account { display: grid; gap: 8px; }
 #session { display: grid; }
 #rename { margin-bottom: 12px; }
+#welcome { text-align: center; }
+#welcome p { margin: 0; }
+#welcome-sign-in { display: grid; gap: 8px; }
+#welcome a.button { color: inherit; }
+#guest { flex: none; }
+#welcome .note a { color: inherit; }
 #rename > * { grid-column: 1 / -1; }
 #rename-status:empty { display: none; }
 #session:empty { display: none; }
-#account a.button { display: block; text-align: center; min-height: 44px; line-height: 42px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); font-weight: 700; text-decoration: none; }
+#account a.button, #welcome a.button { display: block; text-align: center; min-height: 44px; line-height: 42px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); font-weight: 700; text-decoration: none; }
 #account p { margin: 0; font-size: 0.85rem; }
 #account a, #tank-list a { color: inherit; display: inline-block; min-height: 32px; line-height: 32px; }
 [hidden] { display: none !important; }
