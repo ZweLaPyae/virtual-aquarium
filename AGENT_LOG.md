@@ -118,7 +118,7 @@ What was given to the AI agent (Claude Code), how the output was checked and wha
 
 ## Choosing a display name
 
-**What I noticed:** my Google sign-in showed my full name to every visitor, although the app asks only for a first name.
+**What happened:** the agent noticed on the live site that my Google sign-in showed my full name to every visitor, although the app asks only for a first name, and suggested a setting. I asked for it.
 
 **Cause:** my Google account holds the whole name in its first-name field.
 
@@ -135,3 +135,19 @@ What was given to the AI agent (Claude Code), how the output was checked and wha
 ## My checks
 
 On the live site I signed in with GitHub, added a fish and saw it after a refresh, and opened my visit link in a private window, where I could watch but not feed. All worked. Testing with a second account needs Google sign-in.
+
+## Monitoring and a weather connector
+
+**My direction:** add the two pieces the project still lacked: monitoring with recovery notes, and a connector to an outside service with tests.
+
+**Delegated:** health check, scheduled check, error log, weather connector with timeout, saved reading and fallback, rain and cloud drawing, tests and runbook.
+
+**Choices made by the agent, to review:** Bangkok only, so no visitor location is needed; per-request logs are off; a weather outage warns but does not fail the scheduled check.
+
+**Agent's checks:** type check, 109 tests including a saved real reply and broken ones, screenshots, and a local outage rehearsal.
+
+| What went wrong | How it was caught | Fix |
+|---|---|---|
+| Rain was nearly invisible | Screenshot | Longer streaks reaching further down |
+
+**My checks:** I ran the app locally, previewed the skies, broke the weather address, read the error log, restored it and ran the tests. The results matched what was described.

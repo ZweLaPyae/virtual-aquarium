@@ -1,5 +1,6 @@
 /** Talks to the server. Every call returns null when it fails, so the page keeps working. */
 import type { Fish, Species } from "../sim/fish";
+import type { Weather } from "../sim/sky";
 
 export interface Me {
   user: { id: string; name: string } | null;
@@ -26,6 +27,7 @@ async function call<T>(path: string, method = "GET", body?: unknown): Promise<T 
 }
 
 export const getMe = () => call<Me>("/api/me");
+export const getWeather = () => call<Weather>("/api/weather");
 export const getMyTank = () => call<Tank>("/api/tank");
 export const getTank = (id: string) => call<Tank>(`/api/tanks/${encodeURIComponent(id)}`);
 export const getTanks = () => call<{ tanks: { id: string; owner: string; fish: number }[] }>("/api/tanks");

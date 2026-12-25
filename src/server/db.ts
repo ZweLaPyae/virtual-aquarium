@@ -20,4 +20,6 @@ export interface Env {
   GOOGLE_CLIENT_SECRET?: string;
   /** "1" allows signing in without a provider, on localhost only. Never set it on the live site. */
   DEV_LOGIN?: string;
+  /** Replaces the weather service's address, to rehearse an outage locally. Leave unset on the live site. */
+  WEATHER_URL?: string;
 }

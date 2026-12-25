@@ -4,6 +4,7 @@
  */
 import { BASE, COLS, ROWS, SAND } from "../sim/motion";
 import { seeded } from "../sim/random";
+import type { Sky } from "../sim/sky";
 import type { Cell, Grid } from "./compose";
 
 const clamp = (d: number) => Math.max(0, Math.min(9, Math.round(d)));
@@ -15,8 +16,12 @@ function put(grid: Grid, x: number, y: number, cell: Cell): void {
   if (row && col >= 0 && col < row.length) row[col] = cell;
 }
 
-/** Clear fresh water, brightest in soft beams under the lamp. */
-export function tankWater(seconds: number): Grid {
+/** How much each sky darkens the water. */
+const DIM: Record<Sky, number> = { clear: 0, cloudy: 1, rain: 1, storm: 2 };
+
+/** Clear fresh water, brightest in soft beams under the lamp. Dull weather takes the beams away. */
+export function tankWater(seconds: number, sky: Sky = "clear"): Grid {
+  const dim = DIM[sky];
   return Array.from({ length: ROWS }, (_, y) => {
     const depth = y / ROWS;
     return Array.from({ length: COLS }, (_, x) => {
@@ -25,8 +30,8 @@ export function tankWater(seconds: number): Grid {
       const fan = across / (0.35 + depth);
       const beam = Math.sin(fan * 23 + Math.sin(seconds * 0.35) * 1.5) + Math.sin(fan * 11 - seconds * 0.25);
       // Dotted at the edges, so the beams have no hard outline.
-      const lit = Math.abs(across) < 0.22 + depth * 0.3 && beam - depth > (x + y) % 2 * 0.6 + 0.5;
-      return { d: lit ? 2 : depth < 0.45 ? 3 : 4, hue: 176, sat: 45, water: true };
+      const lit = !dim && Math.abs(across) < 0.22 + depth * 0.3 && beam - depth > (x + y) % 2 * 0.6 + 0.5;
+      return { d: lit ? 2 : (depth < 0.45 ? 3 : 4) + dim, hue: dim ? 196 : 176, sat: dim ? 30 : 45, water: true };
     });
   });
 }
@@ -242,5 +247,18 @@ function equipment(grid: Grid, seconds: number): void {
     const y = floor - 1 - t * (floor - 3);
     put(grid, x, y, tone(i % 4 ? 2 : 0, 188, 35));
     if (i % 6 === 0) put(grid, x + 1, y, tone(3, 188, 35));
+  }
+}
+
+/** Rain streaking down from the surface, heavier and deeper in a storm. */
+export function rainfall(grid: Grid, sky: Sky, seconds: number): void {
+  if (sky !== "rain" && sky !== "storm") return;
+  const drops = Math.round(COLS * (sky === "storm" ? 0.45 : 0.25));
+  const reach = ROWS * (sky === "storm" ? 0.3 : 0.2);
+  for (let i = 0; i < drops; i++) {
+    const t = (seconds * (1.1 + (i % 5) * 0.09) + i * 0.618) % 1;
+    const x = ((i * 0.754877) % 1) * COLS;
+    // A bright head with a fading tail.
+    for (let tail = 0; tail < 4; tail++) put(grid, x, t * reach - tail, tone(tail, 200, 45));
   }
 }

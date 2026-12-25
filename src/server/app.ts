@@ -1,10 +1,38 @@
 /** Routes requests. The server's clock is the only one that counts. */
 import { appOrigin, cleanName, configured, currentUser, handleAuth, rename, signOut } from "./auth";
 import type { Env } from "./db";
+import { logError } from "./log";
 import { feedFish, insertFish, isSpecies, listFish, listTanks, removeDeadFish } from "./tanks";
+import { getWeather } from "./weather";
 
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { "cache-control": "no-store" } });
 const fail = (status: number, error: string) => json({ error }, status);
+
+/** The handler plus a safety net: anything unexpected is logged and answered politely. */
+export async function serve(request: Request, env: Env, now = Date.now()): Promise<Response> {
+  try {
+    return await handle(request, env, now);
+  } catch (error) {
+    // The id is left out, so the log does not say whose tank it was.
+    const route = new URL(request.url).pathname.replace(/^(\/api\/tanks|\/api\/tank\/fish)\/.+$/, "$1/:id");
+    const reason = error instanceof Error ? error.message : String(error);
+    await logError(env.DB, "server", `${request.method} ${route}: ${reason}`, now);
+    return fail(500, "Something went wrong");
+  }
+}
+
+/** For the scheduled check and for anyone asking whether the site works. No error details. */
+async function health(env: Env, now: number): Promise<Response> {
+  try {
+    const weather = await getWeather(env.DB, now, env.WEATHER_URL);
+    const recent = await env.DB.prepare("SELECT COUNT(*) AS n FROM errors WHERE at > ?").bind(now - 3_600_000).first<{ n: number }>();
+    const status = weather.source === "live" ? "ok" : "degraded";
+    return json({ status, database: "ok", weather: weather.source, errorsLastHour: recent?.n ?? 0 });
+  } catch (error) {
+    await logError(env.DB, "health", error, now);
+    return json({ status: "down", database: "fail" }, 503);
+  }
+}
 
 export async function handle(request: Request, env: Env, now = Date.now()): Promise<Response> {
   const { pathname } = new URL(request.url);
@@ -15,6 +43,10 @@ export async function handle(request: Request, env: Env, now = Date.now()): Prom
   // Changes are accepted only from our own pages.
   if (method !== "GET" && request.headers.get("origin") !== appOrigin(request, env)) return fail(403, "Wrong origin");
   if (pathname === "/auth/logout" && method === "POST") return signOut(request, env.DB, appOrigin(request, env));
+
+  // Both are open to everyone and come before the sign-in lookup.
+  if (pathname === "/api/health" && method === "GET") return health(env, now);
+  if (pathname === "/api/weather" && method === "GET") return json(await getWeather(env.DB, now, env.WEATHER_URL));
 
   const user = await currentUser(request, env.DB, now);
   if (pathname === "/api/me" && method === "GET") return json({ user, providers: configured(env), now });

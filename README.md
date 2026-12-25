@@ -17,6 +17,7 @@ A calm virtual aquarium where everything is drawn with digits. The colour says w
 - Visit other people's tanks; only the owner can feed or change a tank
 - A first visit asks you to sign in or continue as a guest, and later visits remember the choice
 - Without signing in you get a practice tank that is not saved
+- The weather in Bangkok changes the tank: clouds dim the water and rain streaks the surface ([Weather data by Open-Meteo.com](https://open-meteo.com/), free for non-commercial use)
 
 ## Run it
 
@@ -37,6 +38,10 @@ Open http://localhost:5173. To sign in locally without GitHub or Google, open `/
 npm run typecheck
 npm test
 ```
+
+## Monitoring
+
+`/api/health` reports on the site, database and weather, a scheduled workflow checks it, and errors are kept in a small log. See [RUNBOOK.md](RUNBOOK.md).
 
 ## CI/CD
 

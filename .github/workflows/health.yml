@@ -1,0 +1,23 @@
+name: Health check
+
+# A failed run is reported by GitHub to the person who last changed the schedule.
+on:
+  schedule:
+    - cron: "17,47 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      URL: https://virtual-aquarium.zwelapyae-projects.workers.dev/api/health
+    steps:
+      - name: Ask the site how it is
+        # Fails when the site or its database is down. A weather outage only warns, as the tank copes without it.
+        run: |
+          body=$(curl --fail --silent --show-error --max-time 20 --retry 3 --retry-delay 20 "$URL")
+          echo "$body"
+          echo "$body" | jq -e '.database == "ok"' > /dev/null
+          echo "$body" | jq -e '.status == "ok"' > /dev/null || echo "::warning::Running, but degraded: $body"

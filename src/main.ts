@@ -6,13 +6,14 @@ import "@fontsource/manrope/500.css";
 import "@fontsource/manrope/700.css";
 import "@fontsource/jetbrains-mono/600.css";
 import { type Mode, showAccount, showWelcome } from "./account";
-import { type Me, type Tank, deleteFish, getMe, getMyTank, getTank, postFeed, postFish } from "./net/client";
+import { type Me, type Tank, deleteFish, getMe, getMyTank, getTank, getWeather, postFeed, postFish } from "./net/client";
 import { type Ripple, RIPPLE_SECONDS, caustics, drawRipples, reef, sparkles } from "./render/deluxe";
-import { tankScene, tankWater } from "./render/tank";
+import { rainfall, tankScene, tankWater } from "./render/tank";
 import { fit, font, forget, paint, setLook } from "./render/canvas";
 import { type Grid, drawBubbles, drawFish, drawPellets, spriteSize, water } from "./render/compose";
 import { DAY, type Fish, MAX_FISH, SPECIES, type Species, addFish, feed, health, removeDead, stage } from "./sim/fish";
 import { type Body, COLS, type Pellet, ROWS, newBody, setTankSize, tankFor, sinkPellets, swim } from "./sim/motion";
+import type { Sky, Weather } from "./sim/sky";
 import { type ThemeMode, type Version, darkFor, readTheme } from "./sim/settings";
 
 // The water drifts slowly, so it is worked out a few times a second rather than every frame.
@@ -182,6 +183,23 @@ $("add").addEventListener("submit", (event) => {
   say("Welcome to the tank.");
 });
 
+// The sky over Bangkok changes the tank. Until a reading arrives, it is clear.
+let sky: Sky = "clear";
+const SKY_WORDS: Record<Sky, string> = { clear: "clear", cloudy: "cloudy", rain: "rain", storm: "a storm" };
+function showWeather(weather: Weather | null): void {
+  sky = weather?.sky ?? "clear";
+  stillAt = -1; // redraw the water at once
+  $("sky").textContent =
+    !weather || weather.source === "default"
+      ? "Weather unavailable, so the tank stays clear."
+      : `Bangkok: ${SKY_WORDS[sky]}${weather.source === "saved" ? " (last known)" : ""}.`;
+}
+// On a development machine, ?sky=rain previews a sky without waiting for the weather.
+const preview = ["localhost", "127.0.0.1"].includes(location.hostname) ? new URLSearchParams(location.search).get("sky") : null;
+const checkWeather = () => getWeather().then((w) => showWeather(preview && preview in SKY_WORDS ? { sky: preview as Sky, source: "live", at: now } : w));
+checkWeather();
+setInterval(checkWeather, 10 * 60_000);
+
 // Speeding up time is a development tool, so the live site does not offer it.
 if (["localhost", "127.0.0.1"].includes(location.hostname) && new URLSearchParams(location.search).has("debug")) {
   $("speed-box").hidden = false;
@@ -234,7 +252,7 @@ function frame(time: number): void {
   const dark = darkFor(theme, clock.getHours() + clock.getMinutes() / 60);
   const seconds = time / 1000;
   if (seconds - stillAt > 0.15 || still.length !== ROWS || still[0]?.length !== COLS) {
-    still = version === 1 ? water(dark, seconds) : tankWater(seconds);
+    still = version === 1 ? water(dark, seconds) : tankWater(seconds, sky);
     stillAt = seconds;
   }
   const grid = still.map((row) => row.slice());
@@ -245,7 +263,8 @@ function frame(time: number): void {
     drawBubbles(grid, seed, seconds);
   } else {
     tankScene(grid, seed, seconds);
-    caustics(grid, seconds);
+    if (sky === "clear") caustics(grid, seconds);
+    rainfall(grid, sky, seconds);
   }
 
   fish = fish.map((f) => {

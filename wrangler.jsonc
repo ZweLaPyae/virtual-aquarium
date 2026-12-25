@@ -3,6 +3,8 @@
   "compatibility_date": "2026-12-01",
   "main": "src/server/index.ts",
   "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/api/*", "/auth/*"] },
+  // Keeps the Worker's own error lines. Per-request logs are off, so visits are not recorded.
+  "observability": { "enabled": true, "logs": { "invocation_logs": false } },
   "d1_databases": [
     {
       "binding": "DB",
